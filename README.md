@@ -121,7 +121,8 @@ go test ./...
 ## Desktop window
 
 `app/` is a Wails v2 window (Go + plain JS, no framework) over the same
-`internal/` packages. Nothing is written to a player without the write review.
+`internal/` packages. Nothing is written to a player without the write review or, for playlists made
+in **From your taste**, its own *Write to player* button.
 
 ```
 cd app && wails build      # app/build/bin/Listwright.exe
@@ -171,7 +172,9 @@ cd app && wails build      # app/build/bin/Listwright.exe
     cache folder, requests are paced to about five a second, and being offline or
     using a wrong key gives a plain message (the Offline engine keeps working).
   - There is no AI model anywhere. The playlists are saved as manual playlists
-    and go through the write review like all the others.
+    when you use them: *Write to player* writes the ticked ones at once, and only
+    those; *Review first* reviews them together with all the others.
+    Either way a playlist Listwright did not write is never replaced.
 
 - **Preview playback:** a ▶ button on tracks in the Library, the smart playlist
   preview, both manual-editor panes and the taste suggestions, and **Play this

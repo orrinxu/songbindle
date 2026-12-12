@@ -3,11 +3,12 @@
 // Spotify playlists, an Exportify or YouTube Music CSV)
 // are matched against the music on the player. Offline: nothing leaves this
 // computer. Last.fm: only artist names are sent, with the person's own key.
-// Suggested playlists are saved as manual playlists and go through the write
-// review like every other playlist. No AI model. Spotify is only asked for the
+// Suggested playlists are saved as manual playlists. "Write to player" writes
+// the ticked ones at once; "Review first" reviews them together with
+// every other playlist. No AI model. Spotify is only asked for the
 // playlist in a pasted link, once it is connected in Settings.
 
-const tasteState = { seeds: [], stats: {}, engine: 'offline', useTags: false, proposals: null, picked: new Set(), nextId: 1, used: null };
+const tasteState = { seeds: [], stats: {}, engine: 'offline', useTags: false, proposals: null, picked: new Set(), nextId: 1, used: null, wrote: null };
 
 function copyText(text) {
   if (navigator.clipboard && navigator.clipboard.writeText) {
@@ -25,8 +26,9 @@ const KIND_LABEL = { list: 'Pasted list', spotify: 'Spotify playlist', exportify
 
 async function viewTaste(main, live) {
   const T = tasteState;
-  const send = h('button', { class: 'btn pri', type: 'button', id: 'tsend', disabled: true }, 'Send to write review');
-  const { content } = frame(main, 'From your taste', storagePicker(() => { T.proposals = null; showScreen('taste'); }), send);
+  const send = h('button', { class: 'btn', type: 'button', id: 'tsend', disabled: true, title: 'See what would change on the player before anything is written' }, 'Review first');
+  const writeNow = h('button', { class: 'btn pri', type: 'button', id: 'twrite', disabled: true }, 'Write to player');
+  const { content } = frame(main, 'From your taste', storagePicker(() => { T.proposals = null; T.wrote = null; showScreen('taste'); }), send, writeNow);
   if (needStorage(content)) return;
   content.classList.add('fill');
   content.style.gap = '14px';
@@ -134,10 +136,12 @@ async function viewTaste(main, live) {
       h('button', { class: 'btn', type: 'button', onclick: () => showScreen('settings') }, 'Open Settings'))));
     if (T.proposals && !T.proposals.length) body.push(h('div', { class: 'empty' }, 'Nothing could be built: none of the seed tracks or similar artists are in this storage’s library.'));
     (T.proposals || []).forEach((p, i) => body.push(proposalCard(p, i)));
-    if (T.proposals && T.proposals.length) body.push(h('div', { class: 'note', style: 'margin:0' }, 'Nothing is written to the player until you approve it on the write review screen.'));
-    sugBox.replaceChildren(head, ...body);
+    if (T.proposals && T.proposals.length) body.push(h('div', { class: 'note', style: 'margin:0' }, 'Nothing is written until you press Write to player, or approve it on the write review screen. Only the ticked playlists are written, and a playlist Listwright did not make is never replaced.'));
+    const w = T.wrote && h('div', { class: T.wrote.bad ? 'err' : 'note', style: 'margin:0', id: 'twrote', role: T.wrote.bad ? 'alert' : 'status' }, T.wrote.text);
+    sugBox.replaceChildren(...[head, w, ...body].filter(Boolean));
+    writeNow.disabled = !T.picked.size || !T.proposals;
+    writeNow.textContent = T.picked.size > 1 ? 'Write ' + T.picked.size + ' to player' : 'Write to player';
     send.disabled = !T.picked.size;
-    send.textContent = T.picked.size ? 'Send ' + T.picked.size + (T.picked.size === 1 ? ' playlist' : ' playlists') + ' to write review' : 'Send to write review';
   }
 
   function proposalCard(p, i) {
@@ -160,13 +164,35 @@ async function viewTaste(main, live) {
     say(T.engine === 'lastfm' ? 'Asking Last.fm about your artists (cached answers are reused; about five requests a second)…' : 'Matching…');
     const r = await guard(() => call('TasteSuggest', state.root, T.seeds, T.engine, T.useTags));
     if (!r) return;
-    T.proposals = r.proposals; T.picked = new Set(r.proposals.map((_, i) => i)); T.used = r;
+    T.wrote = null; T.proposals = r.proposals; T.picked = new Set(r.proposals.map((_, i) => i)); T.used = r;
     say(r.proposals.length + ' playlist' + (r.proposals.length === 1 ? '' : 's') + ' built' + (r.engine === 'lastfm' ? ' (' + r.requests + ' Last.fm request' + (r.requests === 1 ? '' : 's') + ')' : ' without leaving this computer') + '.');
     drawSuggestions();
   }
 
+  const chosen = () => [...T.picked].sort((a, b) => a - b).map(i => ({ name: T.proposals[i].name, paths: T.proposals[i].tracks.map(t => t.path) }));
+  writeNow.addEventListener('click', async () => {
+    const items = chosen();
+    writeNow.disabled = send.disabled = true;
+    writeNow.textContent = 'Writing…';
+    const quoted = l => l.map(n => '“' + n + '”').join(', ');
+    try {
+      const r = await call('TasteWrite', state.root, items);
+      state.plan = null;
+      const on = r.written.length + r.replaced.length;
+      const parts = [];
+      if (r.written.length) parts.push('Written to the player: ' + quoted(r.written) + '.');
+      if (r.replaced.length) parts.push('Replaced its earlier version: ' + quoted(r.replaced) + '.');
+      if (r.same.length) parts.push('Already on the player: ' + quoted(r.same) + '.');
+      if (r.refused.length) parts.push('Not written: ' + quoted(r.refused) + '. The player already has a playlist with that name that Listwright did not make. Rename yours under Manual playlists.');
+      if (on) parts.push('Eject the player and let it rebuild its database.');
+      if (on && !state.styleSet) parts.push('The playlist format is not verified yet: run the Format probe if the player does not show it.');
+      T.wrote = { text: parts.join(' '), bad: r.refused.length > 0 };
+    } catch (e) { T.wrote = { text: msg(e), bad: true }; }
+    if (live()) { drawSuggestions(); sugBox.scrollTop = 0; }
+  });
+
   send.addEventListener('click', async () => {
-    const items = [...T.picked].sort((a, b) => a - b).map(i => ({ name: T.proposals[i].name, paths: T.proposals[i].tracks.map(t => t.path) }));
+    const items = chosen();
     const names = await guard(() => call('TasteSend', state.root, items));
     if (names) { state.plan = null; showScreen('write'); }
   });

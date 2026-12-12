@@ -6,11 +6,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/zanidnik-lgtm/listwright/internal/lastfm"
 	"github.com/zanidnik-lgtm/listwright/internal/manual"
+	"github.com/zanidnik-lgtm/listwright/internal/plan"
 	"github.com/zanidnik-lgtm/listwright/internal/taste"
 )
 
@@ -173,4 +175,53 @@ func (a *App) TasteSend(root string, items []SendItem) ([]string, error) {
 		return nil, err
 	}
 	return saved, nil
+}
+
+// TasteWritten says what TasteWrite did with each playlist, by name.
+type TasteWritten struct {
+	Written  []string `json:"written"`  // new on the player
+	Replaced []string `json:"replaced"` // Listwright's own earlier file, now changed
+	Same     []string `json:"same"`     // already on the player, identical
+	Refused  []string `json:"refused"`  // the player has a playlist of that name that Listwright did not write
+}
+
+// TasteWrite saves the chosen proposals like TasteSend and writes them to the
+// player at once. Only these playlists are written: anything else that waits
+// for the write review keeps waiting. The rules of the review hold: a file
+// Listwright did not write is never replaced.
+func (a *App) TasteWrite(root string, items []SendItem) (TasteWritten, error) {
+	res := TasteWritten{Written: []string{}, Replaced: []string{}, Same: []string{}, Refused: []string{}}
+	if len(items) == 0 {
+		return res, errors.New("choose at least one playlist")
+	}
+	if err := a.writeBlocked(root); err != nil {
+		return res, err
+	}
+	names, err := a.TasteSend(root, items)
+	if err != nil {
+		return res, err
+	}
+	p, err := a.ReviewPlan(root)
+	if err != nil {
+		return res, err
+	}
+	p.Items = slices.DeleteFunc(p.Items, func(it plan.Item) bool {
+		return it.Kind != "taste" || !slices.Contains(names, it.Name)
+	})
+	if _, err := a.WritePlan(p.ID); err != nil {
+		return res, err
+	}
+	for _, it := range p.Items {
+		switch it.Status {
+		case plan.New:
+			res.Written = append(res.Written, it.Name)
+		case plan.Updated:
+			res.Replaced = append(res.Replaced, it.Name)
+		case plan.Unchanged:
+			res.Same = append(res.Same, it.Name)
+		default:
+			res.Refused = append(res.Refused, it.Name)
+		}
+	}
+	return res, nil
 }
