@@ -25,6 +25,12 @@ type Settings struct {
 	LastFMSession string `json:"lastfmSession,omitempty"`
 	LastFMUser    string `json:"lastfmUser,omitempty"`
 
+	// Spotify playlist links: the client ID of the person's own Spotify app, and
+	// the refresh token "Connect Spotify" obtains. There is no client secret. The
+	// token is private: never sent to the page.
+	SpotifyClientID string `json:"spotifyClientId,omitempty"`
+	SpotifyRefresh  string `json:"spotifyRefresh,omitempty"`
+
 	// LibraryFolders are the PC folders "Sync music" copies from. Each one is
 	// mirrored under MUSIC/ on the player.
 	LibraryFolders []string `json:"libraryFolders,omitempty"`
@@ -51,7 +57,9 @@ type Settings struct {
 var Colours = []string{"black", "blue", "red", "green", "white"}
 
 // DefaultSettings are used until something is saved.
-func DefaultSettings() Settings { return Settings{DeviceColor: "black", DeviceModel: "auto", SyncArt: true, EmbedArt: true} }
+func DefaultSettings() Settings {
+	return Settings{DeviceColor: "black", DeviceModel: "auto", SyncArt: true, EmbedArt: true}
+}
 
 // SettingsPath is where settings.json lives.
 func (s Store) SettingsPath() string { return filepath.Join(s.Dir, "settings.json") }
@@ -84,6 +92,13 @@ func (st *Settings) Validate() error {
 	}
 	if strings.ContainsAny(st.LastFMKey, " \t\r\n&=?#/") {
 		return errors.New("the Last.fm key has characters a key never has: copy just the 32-character key")
+	}
+	st.SpotifyClientID = strings.TrimSpace(st.SpotifyClientID)
+	if strings.ContainsAny(st.SpotifyClientID, " \t\r\n&=?#/:") {
+		return errors.New("the Spotify client ID has characters an ID never has: copy just the 32-character Client ID")
+	}
+	if st.SpotifyClientID == "" {
+		st.SpotifyRefresh = "" // a sign-in belongs to the app it was made with
 	}
 	return nil
 }

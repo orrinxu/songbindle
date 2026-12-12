@@ -1,9 +1,11 @@
 'use strict';
-// "From your taste": seeds (a pasted list, an Exportify or YouTube Music CSV)
+// "From your taste": seeds (a pasted list, a link to one of the person's own
+// Spotify playlists, an Exportify or YouTube Music CSV)
 // are matched against the music on the player. Offline: nothing leaves this
 // computer. Last.fm: only artist names are sent, with the person's own key.
 // Suggested playlists are saved as manual playlists and go through the write
-// review like every other playlist. No AI model, no Spotify API.
+// review like every other playlist. No AI model. Spotify is only asked for the
+// playlist in a pasted link, once it is connected in Settings.
 
 const tasteState = { seeds: [], stats: {}, engine: 'offline', useTags: false, proposals: null, picked: new Set(), nextId: 1, used: null };
 
@@ -19,7 +21,7 @@ function copyFallback(text) {
   try { document.execCommand('copy'); } finally { ta.remove(); }
 }
 const missingText = list => list.map(m => (m.artist ? m.artist + ' - ' : '') + m.title).join('\n');
-const KIND_LABEL = { list: 'Pasted list', exportify: 'Exportify CSV', ytmusic: 'YT Music Takeout', csv: 'CSV' };
+const KIND_LABEL = { list: 'Pasted list', spotify: 'Spotify playlist', exportify: 'Exportify CSV', ytmusic: 'YT Music Takeout', csv: 'CSV' };
 
 async function viewTaste(main, live) {
   const T = tasteState;
@@ -44,9 +46,9 @@ async function viewTaste(main, live) {
     radio('offline', 'Offline', 'Match artists and tracks you already own. Nothing leaves this computer.'),
     radio('lastfm', 'Last.fm similar artists', 'Needs internet and your own Last.fm API key (Settings). Last.fm’s API terms reserve its similar-artists data for Pro subscribers. Finds artists close to your seeds that you own.'));
   const privacy = h('div', { class: 'note', style: 'margin:0' }, h('b', null, 'Privacy. '),
-    'Offline sends nothing anywhere. With Last.fm, only artist names are sent to Last.fm. Track titles, file paths, your library and your playlists stay on this computer. Your key is stored here only. Listwright does not connect to Spotify and uses no AI model.');
+    'Offline sends nothing anywhere. With Last.fm, only artist names are sent to Last.fm. Track titles, file paths, your library and your playlists stay on this computer. Your key is stored here only. With Spotify connected, pasting a playlist link asks Spotify for that playlist only. No AI model is used.');
 
-  const paste = h('textarea', { id: 'tpaste', rows: 5, spellcheck: 'false', placeholder: 'Artist - Title, one per line\nBjörk - Hyperballad\nPortishead - Roads', 'aria-label': 'Paste a tracklist' });
+  const paste = h('textarea', { id: 'tpaste', rows: 5, spellcheck: 'false', placeholder: 'A link to one of your Spotify playlists, or\nArtist - Title, one per line\nBjörk - Hyperballad\nPortishead - Roads', 'aria-label': 'Paste a tracklist or a Spotify playlist link' });
   const seedsBox = h('div', { class: 'card', id: 'tseeds' });
   const sugBox = h('div', { class: 'col', style: 'overflow:auto;gap:8px', id: 'tsug' });
   const file = h('input', { type: 'file', accept: '.csv,text/csv', hidden: true, id: 'tfile' });
@@ -64,8 +66,33 @@ async function viewTaste(main, live) {
     const txt = paste.value;
     if (!txt.trim()) { say('Paste a list first.', true); return; }
     const p = await guard(() => call('TasteParseText', 'Pasted list ' + (T.seeds.length + 1), txt));
-    if (p) { await addParsed(p); if (p.seed) paste.value = ''; }
+    if (!p) return;
+    if (p.playlists.length && state.settings && state.settings.spotifyConnected) { await addSpotify(p); return; }
+    await addParsed(p);
+    if (p.seed) paste.value = '';
   } }, 'Add list');
+
+  // addSpotify reads the linked playlists one after the other. Links that fail
+  // stay in the box.
+  async function addSpotify(p) {
+    const notes = [], failed = [];
+    const left = [];
+    addText.disabled = true;
+    if (p.seed) await addParsed({ seed: p.seed });
+    for (const id of p.playlists) {
+      say('Reading the playlist from Spotify…');
+      try {
+        const r = await call('TasteSpotify', id);
+        await addParsed({ seed: r.seed });
+        notes.push(r.message || 'Read “' + r.seed.name + '”: ' + fmt(r.seed.tracks.length) + ' songs.');
+      } catch (e) { failed.push(msg(e)); left.push('https://open.spotify.com/playlist/' + id); }
+    }
+    if (p.otherLinks) failed.push('Some links were not playlist links and were skipped.');
+    addText.disabled = false;
+    paste.value = left.join('\n');
+    if (failed.length) state.settings = await call('Settings').catch(() => state.settings); // the sign-in may be gone
+    say([...new Set([...failed, ...notes])].join(' '), failed.length > 0);
+  }
   file.addEventListener('change', async () => {
     const f = file.files[0]; file.value = '';
     if (!f) return;
@@ -91,7 +118,9 @@ async function viewTaste(main, live) {
           h('button', { class: 'x', type: 'button', 'aria-label': 'Remove ' + s.name, onclick: () => { T.seeds = T.seeds.filter(x => x.id !== s.id); T.proposals = null; refreshStats().then(drawAll); } }, '×')),
         h('div', { class: 'note matched', style: 'margin:2px 0 0' }, fmt(s.tracks.length) + ' tracks · matched in your library: ' + st.matched + ' / ' + st.total),
         h('div', { class: 'meter', 'aria-label': pct + '% matched' }, h('i', { style: 'width:' + pct + '%' })),
-        st.missing.length ? h('button', { class: 'btn', type: 'button', style: 'margin-top:8px', onclick: async () => { await copyText(missingText(st.missing)); say('Copied ' + st.missing.length + ' missing tracks.'); } }, 'Copy list of missing tracks') : null);
+        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px' },
+          st.missing.length ? h('button', { class: 'btn', type: 'button', onclick: async () => { await copyText(missingText(st.missing)); say('Copied ' + st.missing.length + ' missing tracks.'); } }, 'Copy list of missing tracks') : null,
+          s.link ? h('button', { class: 'btn', type: 'button', onclick: () => openExternal(s.link) }, 'Open in Spotify') : null));
     }) : [h('div', { class: 'empty', style: 'padding:20px' }, 'No seeds yet. Paste a tracklist or import a CSV.')]));
   }
 
@@ -149,9 +178,9 @@ async function viewTaste(main, live) {
       h('div', { class: 'col', style: 'overflow:auto' },
         h('span', { class: 'label' }, 'Sources'),
         h('div', { class: 'field' }, paste, h('div', { style: 'display:flex;gap:8px;align-items:center' }, addText,
-          h('button', { class: 'btn', type: 'button', id: 'tchoose', onclick: () => file.click() }, 'Import a CSV…'), file)),
-        h('div', { class: 'note', style: 'margin:0' }, 'Plain list: Artist - Title per line. CSV: an Exportify export, or the “music library songs” file from Google Takeout for YouTube Music. A Spotify link is not read: export the playlist with Exportify instead.'),
-        h('span', { class: 'label' }, 'Teach it · your seeds'), seedsBox, notice),
+          h('button', { class: 'btn', type: 'button', id: 'tchoose', onclick: () => file.click() }, 'Import a CSV…'), file), notice),
+        h('div', { class: 'note', style: 'margin:0' }, 'Plain list: Artist - Title per line. CSV: an Exportify export, or the “music library songs” file from Google Takeout for YouTube Music. A Spotify playlist link works for your own playlists once Spotify is connected in Settings.'),
+        h('span', { class: 'label' }, 'Teach it · your seeds'), seedsBox),
       sugBox));
   await refreshStats();
   drawAll();

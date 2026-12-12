@@ -15,8 +15,8 @@ import (
 )
 
 // Thin bindings for the "From your taste" screen. Parsing, matching and the
-// engines live in internal/taste and internal/lastfm. Last.fm is the only
-// network use, and only artist names are sent.
+// engines live in internal/taste and internal/lastfm. Last.fm is their only
+// network use, and only artist names are sent. spotify.go reads playlist links.
 
 // TasteParseText reads a pasted tracklist.
 func (a *App) TasteParseText(name, text string) taste.Parsed { return taste.ParseText(name, text) }

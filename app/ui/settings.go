@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/zanidnik-lgtm/listwright/internal/config"
+	"github.com/zanidnik-lgtm/listwright/internal/spotify"
 )
 
 // SettingsView is what the Settings screen shows. The Last.fm key is never
@@ -21,6 +22,11 @@ type SettingsView struct {
 	LastFMSecretSet bool   `json:"lastfmSecretSet"`
 	LastFMConnected bool   `json:"lastfmConnected"`
 	LastFMUser      string `json:"lastfmUser"`
+	// Spotify: the sign-in is never sent to the page, only whether there is one.
+	SpotifyIDSet     bool   `json:"spotifyIdSet"`
+	SpotifyIDTail    string `json:"spotifyIdTail"`
+	SpotifyConnected bool   `json:"spotifyConnected"`
+	SpotifyRedirect  string `json:"spotifyRedirect"` // the redirect URI to register
 	// PC folders that Sync music copies from.
 	LibraryFolders []LibFolder `json:"libraryFolders"`
 	// OnlineLookups is the switch for lyrics and cover art lookups.
@@ -36,9 +42,13 @@ type SettingsView struct {
 
 func settingsView(a *App, st config.Settings) SettingsView {
 	v := SettingsView{DeviceColor: st.DeviceColor, DeviceModel: st.DeviceModel, Colours: config.Colours, LastFMKeySet: st.LastFMKey != "", LibraryFolders: libFolders(st), OnlineLookups: st.OnlineLookups, Onboarded: st.Onboarded, SyncRemove: st.SyncRemove, SyncArt: st.SyncArt, EmbedArt: st.EmbedArt,
-		LastFMSecretSet: st.LastFMSecret != "", LastFMConnected: st.LastFMSession != "", LastFMUser: st.LastFMUser}
+		LastFMSecretSet: st.LastFMSecret != "", LastFMConnected: st.LastFMSession != "", LastFMUser: st.LastFMUser,
+		SpotifyIDSet: st.SpotifyClientID != "", SpotifyConnected: st.SpotifyRefresh != "", SpotifyRedirect: spotify.RedirectURI}
 	if n := len(st.LastFMKey); n > 4 {
 		v.LastFMKeyTail = st.LastFMKey[n-4:]
+	}
+	if n := len(st.SpotifyClientID); n > 4 {
+		v.SpotifyIDTail = st.SpotifyClientID[n-4:]
 	}
 	return v
 }
@@ -60,11 +70,12 @@ type SettingsIn struct {
 	ClearLastFMKey    bool    `json:"clearLastfmKey"`
 	LastFMSecret      *string `json:"lastfmSecret"` // nil keeps the saved secret
 	ClearLastFMSecret bool    `json:"clearLastfmSecret"`
-	OnlineLookups     *bool   `json:"onlineLookups"` // nil keeps the saved choice
-	Onboarded         *bool   `json:"onboarded"`     // nil keeps the saved choice
-	SyncRemove        *bool   `json:"syncRemove"`    // nil keeps the saved choice
-	SyncArt           *bool   `json:"syncArt"`       // nil keeps the saved choice
-	EmbedArt          *bool   `json:"embedArt"`      // nil keeps the saved choice
+	SpotifyClientID   *string `json:"spotifyClientId"` // nil keeps the saved ID, "" removes it
+	OnlineLookups     *bool   `json:"onlineLookups"`   // nil keeps the saved choice
+	Onboarded         *bool   `json:"onboarded"`       // nil keeps the saved choice
+	SyncRemove        *bool   `json:"syncRemove"`      // nil keeps the saved choice
+	SyncArt           *bool   `json:"syncArt"`         // nil keeps the saved choice
+	EmbedArt          *bool   `json:"embedArt"`        // nil keeps the saved choice
 }
 
 // SaveSettings validates and saves the preferences.
@@ -92,6 +103,11 @@ func (a *App) SaveSettings(in SettingsIn) (SettingsView, error) {
 	}
 	if st.LastFMKey == "" || in.ClearLastFMKey {
 		st.LastFMSession, st.LastFMUser = "", ""
+	}
+	if in.SpotifyClientID != nil {
+		if id := strings.TrimSpace(*in.SpotifyClientID); id != st.SpotifyClientID {
+			st.SpotifyClientID, st.SpotifyRefresh = id, "" // a sign-in belongs to the app it was made with
+		}
 	}
 	if in.OnlineLookups != nil {
 		st.OnlineLookups = *in.OnlineLookups

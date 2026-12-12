@@ -153,8 +153,11 @@ cd app && wails build      # app/build/bin/Listwright.exe
   - Seeds: paste a tracklist (`Artist - Title`, one per line) or import a CSV
     (an Exportify export, or the "music library songs" file from Google Takeout
     for YouTube Music; the columns are detected from the header). Each seed shows
-    how many of its tracks are in your library. A Spotify link is not read:
-    Listwright does not call the Spotify API; export the playlist with
+    how many of its tracks are in your library.
+  - *Spotify playlist links* (optional, off until you connect): paste a link to
+    one of **your own** playlists and Listwright reads its songs, in order,
+    through Spotify's Web API. See [Spotify playlist links](#spotify-playlist-links)
+    for the setup. Without it, export the playlist with
     [Exportify](https://exportify.app) or paste the list.
   - *Offline* engine: matches tracks and artists to your library without regard
     to accents, and ignores tags such as "feat. X", "- Remastered 2011" and
@@ -362,8 +365,8 @@ cd app && wails build      # app/build/bin/Listwright.exe
 
 Rules, manual playlists and the chosen format are kept in
 `os.UserConfigDir()/Listwright/` (`rules.json` is the same file the command line
-reads; `settings.json` holds the colour and your Last.fm key and is never
-shared with it).
+reads; `settings.json` holds the colour, your Last.fm key and your Spotify
+sign-in and is never shared with it).
 
 Bundled fonts (Sora, Instrument Sans, IBM Plex Mono) are under the SIL OFL; see
 `app/frontend/fonts/NOTICE.txt`.
@@ -392,6 +395,32 @@ projects).
    shared secret is not needed for playlists: leave it out of the wizard. Only the
    optional *Send plays to Last.fm* feature (below) needs it.
 4. *Test key* makes one request to Last.fm, only when you press it.
+
+### Spotify playlist links
+
+Needs a Spotify Premium account and a client ID of your own (Listwright ships
+none). Spotify gives an app like this the songs only of playlists you **own or
+collaborate on**. For anyone else's playlist, add its songs to a new playlist of
+your own in Spotify and use the link of that one.
+
+1. Open <https://developer.spotify.com/dashboard>, sign in and create an app. Any
+   name will do; tick *Web API*.
+2. Redirect URI, exactly: `http://127.0.0.1:43821/callback`.
+3. Copy the app's **Client ID** into **Settings > Spotify playlist links**. The
+   client secret is not needed.
+4. Press *Connect Spotify* and approve in the browser. Then paste a playlist link
+   in **From your taste**.
+
+Listwright asks for permission to read your playlists and nothing else (the
+scopes `playlist-read-private` and `playlist-read-collaborative`, Authorization
+Code with PKCE). Spotify is told which playlist to read, nothing about your
+library. The sign-in is stored only in `settings.json` (owner-only) and never
+shown to the window; the songs Spotify lists are kept in memory until you close
+Listwright, not saved. No music is downloaded: the playlist is built from files
+you already have. *Disconnect* forgets the sign-in here; you can also withdraw it
+at <https://www.spotify.com/account/apps>. Tests use `httptest` only;
+`LISTWRIGHT_SPOTIFY_URL` and `LISTWRIGHT_SPOTIFY_AUTH_URL` redirect the two
+Spotify addresses. Listwright is not affiliated with Spotify.
 
 ## Roadmap
 

@@ -1,6 +1,6 @@
 'use strict';
-// Settings screen: the device drawing (model, colour) and the person's own
-// Last.fm API key. The key is stored in settings.json on this computer only and
+// Settings screen: the device drawing (model, colour), the person's own
+// Last.fm API key and, in spotify.js, the Spotify sign-in. The key is stored in settings.json on this computer only and
 // is never sent back to the page after it is saved.
 
 async function viewSettings(main, live) {
@@ -108,6 +108,7 @@ async function viewSettings(main, live) {
           try { await call('OpenSettingsFolder'); } catch (e) { status.textContent = ''; alert(msg(e)); }
         } }, 'Open folder')),
         h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, keyIn, keyBtn, clearBtn, keyState)),
-      lastfmConnectCard(sv, save, status))));
+      lastfmConnectCard(sv, save, status),
+      spotifyCard(sv, save, status))));
   drawn();
 }

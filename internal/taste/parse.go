@@ -2,7 +2,8 @@
 // Exportify or YouTube Music CSV) into playlists built from the music on their
 // player. Matching is offline and accent-insensitive; the optional Last.fm
 // engine only widens the list of artists to look for. There is no AI model
-// here, and no Spotify API.
+// here. Links to Spotify playlists are only recognised here; internal/spotify
+// reads them.
 package taste
 
 import (
@@ -12,7 +13,10 @@ import (
 	"fmt"
 	"io"
 	"regexp"
+	"slices"
 	"strings"
+
+	"github.com/zanidnik-lgtm/listwright/internal/spotify"
 )
 
 // SeedTrack is one track a person likes. Artist may be empty.
@@ -26,35 +30,41 @@ type SeedTrack struct {
 type Seed struct {
 	ID     string      `json:"id"`
 	Name   string      `json:"name"`
-	Kind   string      `json:"kind"` // "list", "exportify", "ytmusic" or "csv"
+	Kind   string      `json:"kind"`           // "list", "spotify", "exportify", "ytmusic" or "csv"
+	Link   string      `json:"link,omitempty"` // where the source is online (a Spotify playlist)
 	Tracks []SeedTrack `json:"tracks"`
 }
 
 // Parsed is the result of reading pasted text or a file.
 type Parsed struct {
-	Seed        *Seed  `json:"seed"`        // nil when nothing usable was found
-	Skipped     int    `json:"skipped"`     // lines that were not "Artist - Title"
-	SpotifyLink bool   `json:"spotifyLink"` // the text held a Spotify link
-	Message     string `json:"message"`     // what to tell the person, "" when all is well
+	Seed        *Seed    `json:"seed"`        // nil when nothing usable was found
+	Skipped     int      `json:"skipped"`     // lines that were not "Artist - Title"
+	SpotifyLink bool     `json:"spotifyLink"` // the text held a Spotify link
+	Playlists   []string `json:"playlists"`   // IDs of the Spotify playlists linked to, each once
+	OtherLinks  bool     `json:"otherLinks"`  // some Spotify links were not playlist links
+	Message     string   `json:"message"`     // what to tell the person, "" when all is well
 }
 
-// SpotifyMessage explains why a Spotify link is not read: Listwright does not
-// call the Spotify API.
-const SpotifyMessage = "Listwright does not connect to Spotify, so it cannot read a playlist link. " +
-	"Export the playlist with Exportify (exportify.app) and import the CSV file here, " +
+// SpotifyOtherMessage is for album, song, artist and short links.
+const SpotifyOtherMessage = "Only links to Spotify playlists can be read (open.spotify.com/playlist/…), not albums, songs or short links. " +
+	"For a spotify.link address, open it in the browser and copy the full address."
+
+// SpotifyMessage says what to do about a playlist link while Spotify is not connected.
+const SpotifyMessage = "To read a link to one of your own Spotify playlists, connect Spotify in Settings. " +
+	"Without that, export the playlist with Exportify (exportify.app) and import the CSV file here, " +
 	"or paste the track list itself: one \"Artist - Title\" per line."
 
 var (
-	spotifyRe = regexp.MustCompile(`(?i)(open\.spotify\.com/|spotify:(playlist|album|track):|spotify\.link/)`)
+	spotifyRe = regexp.MustCompile(`(?i)(open\.spotify\.com/|spotify:(playlist|album|track|artist|user):|spotify\.link/)`)
 	numberRe  = regexp.MustCompile(`^\s*\d{1,4}\s*[.)\]:-]\s+`)
 	dashRe    = regexp.MustCompile(`\s+[-–—‒]\s+`)
 )
 
 // ParseText reads a plain tracklist, one "Artist - Title" per line. A leading
-// "12." or "12)" is ignored. A Spotify link is not read; it sets SpotifyLink
-// and Message instead.
+// "12." or "12)" is ignored. Spotify links are not read here: the IDs of linked
+// playlists go to Playlists, and Message says what to do without a connection.
 func ParseText(name, text string) Parsed {
-	var p Parsed
+	p := Parsed{Playlists: []string{}}
 	seed := &Seed{Name: name, Kind: "list"}
 	if strings.TrimSpace(seed.Name) == "" {
 		seed.Name = "Pasted list"
@@ -66,6 +76,11 @@ func ParseText(name, text string) Parsed {
 		}
 		if spotifyRe.MatchString(line) {
 			p.SpotifyLink = true
+			if id, ok := spotify.PlaylistID(line); !ok {
+				p.OtherLinks = true
+			} else if !slices.Contains(p.Playlists, id) {
+				p.Playlists = append(p.Playlists, id)
+			}
 			continue
 		}
 		line = numberRe.ReplaceAllString(line, "")
@@ -84,11 +99,15 @@ func ParseText(name, text string) Parsed {
 	if len(seed.Tracks) > 0 {
 		p.Seed = seed
 	}
+	about := SpotifyMessage
+	if len(p.Playlists) == 0 {
+		about = SpotifyOtherMessage
+	}
 	switch {
 	case p.SpotifyLink && p.Seed == nil:
-		p.Message = SpotifyMessage
+		p.Message = about
 	case p.SpotifyLink:
-		p.Message = SpotifyMessage + " The lines that were not links were read."
+		p.Message = about + " The lines that were not links were read."
 	case p.Seed == nil && p.Skipped > 0:
 		p.Message = fmt.Sprintf("None of the %d lines looked like \"Artist - Title\".", p.Skipped)
 	case p.Seed == nil:

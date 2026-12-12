@@ -56,6 +56,8 @@ type App struct {
 	PickBackupDir func() (string, error)
 	// OpenURL opens an address in the browser; main sets it. Nil in tests.
 	OpenURL       func(url string)
+	spotifyMu     sync.Mutex              // one Spotify read at a time: each can replace the refresh token
+	spotifyCancel func()                  // gives up the Spotify sign-in that is waiting
 	scrobbleToken string                  // the Last.fm sign-in token waiting for approval
 	scrobbled     map[string]scrobbleSent // logs sent in full, by storage root
 

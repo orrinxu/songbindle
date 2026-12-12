@@ -117,13 +117,17 @@ func TestParseText(t *testing.T) {
 	}
 }
 
-func TestSpotifyLinkIsExplainedNotFetched(t *testing.T) {
-	p := ParseText("x", "https://open.spotify.com/playlist/37i9dQZF1DXcBWIGoYBM5M?si=abc")
-	if !p.SpotifyLink || p.Seed != nil || !strings.Contains(p.Message, "Exportify") || !strings.Contains(p.Message, "Artist - Title") {
+func TestSpotifyLinksAreRecognisedNotFetched(t *testing.T) {
+	const id = "37i9dQZF1DXcBWIGoYBM5M"
+	p := ParseText("x", "https://open.spotify.com/playlist/"+id+"?si=abc\nspotify:playlist:"+id)
+	if !p.SpotifyLink || p.OtherLinks || p.Seed != nil || len(p.Playlists) != 1 || p.Playlists[0] != id {
 		t.Fatalf("%+v", p)
 	}
-	q := ParseText("x", "spotify:playlist:abc\nBjörk - Jóga")
-	if !q.SpotifyLink || q.Seed == nil || len(q.Seed.Tracks) != 1 {
+	if !strings.Contains(p.Message, "Settings") || !strings.Contains(p.Message, "Exportify") || !strings.Contains(p.Message, "Artist - Title") {
+		t.Fatalf("message: %s", p.Message)
+	}
+	q := ParseText("x", "https://open.spotify.com/intl-el/album/"+id+"\nBjörk - Jóga")
+	if !q.SpotifyLink || !q.OtherLinks || len(q.Playlists) != 0 || q.Seed == nil || len(q.Seed.Tracks) != 1 || !strings.Contains(q.Message, "Only links to Spotify playlists") {
 		t.Fatalf("mixed: %+v", q)
 	}
 }
