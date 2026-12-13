@@ -114,7 +114,9 @@ function dockDraw() {
   if (hasRules && !state.scanned.has(state.root)) notes.push('Playlists are checked when you send.');
 
   const n = cnt ? cnt.send : 0;
-  const canSend = n > 0 || pls.length > 0 || (unticked > 0 && syncOpts().remove) || (hasRules && !state.scanned.has(state.root));
+  // Songs edited on the PC are only found by the plan, so the button stays on
+  // until a send has just said that the player has everything.
+  const canSend = n > 0 || (ready && hasLib && cnt.have > 0 && !dock.done) || pls.length > 0 || (unticked > 0 && syncOpts().remove) || (hasRules && !state.scanned.has(state.root));
   const label = n && pls.length ? 'Send ' + songs(n) + ', ' + lists(pls.length) : n ? 'Send ' + songs(n) + ' to player' : pls.length ? 'Send ' + lists(pls.length) : canSend ? 'Update the player' : 'Nothing to send';
 
   box.replaceChildren(head, bundleArt(going.map(x => x.a), !going.length && !pls.length), total ? gauge : null, room,
@@ -152,7 +154,7 @@ async function dockSend() {
   try {
     if (!await pcFlush()) throw 'Your ticks could not be saved, so nothing was sent.';
     const o = syncOpts(), online = !!(state.settings && state.settings.onlineLookups);
-    let copied = 0;
+    const sent = [];
     if (state.settings && (state.settings.libraryFolders || []).length) {
       const p = await call('SyncPlan', root, { art: o.art, embed: o.embed, remove: o.remove, rescan: false });
       if (!p.fits || p.remove) { syncUI.plan = null; return review('sync'); }
@@ -163,15 +165,16 @@ async function dockSend() {
         const r = st.result || {};
         pcDrop();
         if (st.error || r.cancelled || r.noSpace || r.failed) { syncUI.showDone = true; await refreshStorages(); dockKick(); return review('sync'); }
-        copied = n;
+        if (n) sent.push(songs(n));
+        if (p.changed) sent.push(fmt(p.changed) + (p.changed === 1 ? ' changed file' : ' changed files'));
       }
     }
     step('Writing the playlists…', { pct: 100, sub: 'The player’s songs are read first' });
     const plan = await call('ReviewPlan', root);
     state.scanned.add(root);
     const w = plan.items.some(i => i.status === 'new' || i.status === 'updated') ? await call('WritePlan', plan.id) : { written: [] };
-    const sent = [copied ? songs(copied) : '', w.written.length ? lists(w.written.length) : ''].filter(Boolean).join(' and ');
-    dock.done = sent ? 'Sent ' + sent + '. Eject the player so it can rebuild its list of music.' : 'The player already had everything.';
+    if (w.written.length) sent.push(lists(w.written.length));
+    dock.done = sent.length ? 'Sent ' + sent.join(' and ') + '. Eject the player so it can rebuild its list of music.' : 'The player already had everything.';
     state.plan = null;
   } catch (e) { dock.err = msg(e); }
   dock.run = null;
