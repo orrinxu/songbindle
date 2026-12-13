@@ -13,9 +13,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/artembed"
-	"github.com/zanidnik-lgtm/listwright/internal/library"
-	"github.com/zanidnik-lgtm/listwright/internal/lrccheck"
+	"github.com/zanidnik-lgtm/songbindle/internal/artembed"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/lrccheck"
 )
 
 // listCap is how many entries each list keeps; the counts are always complete.

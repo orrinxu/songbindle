@@ -1,7 +1,7 @@
 // Package drive writes playlists onto the player and remembers which files
 // it wrote, so it never overwrites or deletes a playlist it did not make. It
 // also remembers the music files "Sync music" copied there, which are the only
-// music files Listwright will ever remove.
+// music files Songbindle will ever remove.
 package drive
 
 import (
@@ -15,11 +15,16 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
 )
 
-// ManifestName is the file at the drive root listing what Listwright wrote.
-const ManifestName = ".listwright.json"
+// ManifestName is the file at the drive root listing what Songbindle wrote.
+const ManifestName = ".songbindle.json"
+
+// LegacyManifestName is the same record under the app's name up to v0.1.1. It
+// is read when there is no ManifestName, and replaced by it at the next save,
+// so a player filled by an older version keeps its ownership records.
+const LegacyManifestName = ".listwright.json"
 
 // Drive is the player's storage, mounted at Root.
 type Drive struct {
@@ -27,6 +32,7 @@ type Drive struct {
 	owned   map[string]string // lower-cased key -> path as written (relative to Root, forward slashes)
 	music   map[string]MusicEntry
 	fetched map[string]FetchedEntry
+	legacy  bool // read from LegacyManifestName, which the next save replaces
 }
 
 // MusicEntry records one file that Sync music copied from the PC. Size and MTime
@@ -38,14 +44,14 @@ type MusicEntry struct {
 	Size  int64  `json:"size"`  // size of the PC file when it was copied
 	MTime int64  `json:"mtime"` // modification time of the PC file, unix nanoseconds
 	// CopySize is the size of the copy on the player when it differs from Size
-	// because Listwright embedded cover art in it; 0 means the copy is byte for
+	// because Songbindle embedded cover art in it; 0 means the copy is byte for
 	// byte the PC file. Older manifests have no such field.
 	CopySize int64  `json:"copySize,omitempty"`
 	Kind     string `json:"kind,omitempty"` // "audio" or "art"
 	From     string `json:"from,omitempty"` // the PC library folder it came from
 }
 
-// FetchedEntry records a file Listwright downloaded next to the music: a .lrc
+// FetchedEntry records a file Songbindle downloaded next to the music: a .lrc
 // of lyrics or a cover.jpg. Only a file recorded here may ever be replaced.
 type FetchedEntry struct {
 	Path   string `json:"path"`             // relative to the root, forward slashes
@@ -67,7 +73,13 @@ type manifest struct {
 // Open reads the manifest at root, if there is one.
 func Open(root string) (*Drive, error) {
 	d := &Drive{Root: root, owned: map[string]string{}, music: map[string]MusicEntry{}, fetched: map[string]FetchedEntry{}}
-	data, err := os.ReadFile(filepath.Join(root, ManifestName))
+	name := ManifestName
+	data, err := os.ReadFile(filepath.Join(root, name))
+	if errors.Is(err, os.ErrNotExist) {
+		name = LegacyManifestName
+		data, err = os.ReadFile(filepath.Join(root, name))
+		d.legacy = err == nil
+	}
 	if errors.Is(err, os.ErrNotExist) {
 		return d, nil
 	}
@@ -76,7 +88,7 @@ func Open(root string) (*Drive, error) {
 	}
 	var m manifest
 	if err := json.Unmarshal(data, &m); err != nil {
-		return nil, fmt.Errorf("%s: %w", ManifestName, err)
+		return nil, fmt.Errorf("%s: %w", name, err)
 	}
 	for _, f := range m.Files {
 		d.owned[key(f)] = clean(f)
@@ -96,15 +108,15 @@ func Open(root string) (*Drive, error) {
 	return d, nil
 }
 
-// Owns reports whether Listwright wrote rel.
+// Owns reports whether Songbindle wrote rel.
 func (d *Drive) Owns(rel string) bool { _, ok := d.owned[key(rel)]; return ok }
 
 // Write puts data at rel (relative to the root, forward slashes). An existing
-// file that Listwright did not write is left alone unless force is set.
+// file that Songbindle did not write is left alone unless force is set.
 func (d *Drive) Write(rel string, data []byte, force bool) error {
 	full := filepath.Join(d.Root, filepath.FromSlash(rel))
 	if _, err := os.Stat(full); err == nil && !d.Owns(rel) && !force {
-		return fmt.Errorf("%s already exists and was not written by listwright (use --force to replace it)", rel)
+		return fmt.Errorf("%s already exists and was not written by songbindle (use --force to replace it)", rel)
 	}
 	if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 		return err
@@ -116,7 +128,7 @@ func (d *Drive) Write(rel string, data []byte, force bool) error {
 	return d.save()
 }
 
-// Clean deletes every file Listwright wrote and empties the manifest. It returns
+// Clean deletes every file Songbindle wrote and empties the manifest. It returns
 // the paths it removed.
 func (d *Drive) Clean() ([]string, error) {
 	var removed []string
@@ -167,6 +179,10 @@ func (d *Drive) save() error {
 		os.Remove(tmp)
 		return err
 	}
+	if d.legacy { // everything it held is in the new file; a leftover is never read again
+		os.Remove(filepath.Join(d.Root, LegacyManifestName))
+		d.legacy = false
+	}
 	return nil
 }
 
@@ -174,13 +190,13 @@ func clean(rel string) string { return strings.TrimPrefix(filepath.ToSlash(rel),
 
 func key(rel string) string { return strings.ToLower(clean(rel)) }
 
-// Remove deletes one file Listwright wrote and drops it from the manifest.
+// Remove deletes one file Songbindle wrote and drops it from the manifest.
 // A file that is not in the manifest is never touched.
 func (d *Drive) Remove(rel string) error {
 	k := key(rel)
 	own, ok := d.owned[k]
 	if !ok {
-		return fmt.Errorf("%s was not written by listwright; leaving it alone", rel)
+		return fmt.Errorf("%s was not written by songbindle; leaving it alone", rel)
 	}
 	err := os.Remove(filepath.Join(d.Root, filepath.FromSlash(own)))
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -245,7 +261,7 @@ func (d *Drive) MusicEntries() []MusicEntry {
 	return out
 }
 
-// RecordMusic notes that Listwright copied the file at e.Path. The change is
+// RecordMusic notes that Songbindle copied the file at e.Path. The change is
 // kept in memory until Flush, so a long copy does not rewrite the manifest for
 // every file. A path that is not inside the drive is refused.
 func (d *Drive) RecordMusic(e MusicEntry) error {
@@ -264,7 +280,7 @@ func (d *Drive) RemoveMusic(rel string) error {
 	k := key(rel)
 	e, ok := d.music[k]
 	if !ok {
-		return fmt.Errorf("%s was not copied by listwright; leaving it alone", rel)
+		return fmt.Errorf("%s was not copied by songbindle; leaving it alone", rel)
 	}
 	if !musicRel(e.Path) {
 		return fmt.Errorf("%s is not a path inside the MUSIC folder", e.Path)
@@ -279,14 +295,14 @@ func (d *Drive) RemoveMusic(rel string) error {
 
 // DeleteMusicByUser deletes one audio file that the person chose to delete,
 // whoever put it on the player (Sony's own music and files copied by hand
-// included). It is a deliberate, narrow exception to "Listwright only removes
+// included). It is a deliberate, narrow exception to "Songbindle only removes
 // what it wrote", and nothing but the Library page's "Delete from player" may
 // call it: sync and every other path use RemoveMusic, which keeps the old rule.
 //
 // What it refuses: a path that is not a plain path inside the storage (absolute,
 // "..", a drive letter, backslashes), anything whose extension is not audio, a
 // link (the file or any folder above it), anything that is not a regular file,
-// and the manifest. The record of a file Listwright copied is dropped; the change
+// and the manifest. The record of a file Songbindle copied is dropped; the change
 // reaches the manifest at the next Flush. A file that is already gone is not an error.
 func (d *Drive) DeleteMusicByUser(rel string) error {
 	if !safeRel(rel) {
@@ -296,7 +312,7 @@ func (d *Drive) DeleteMusicByUser(rel string) error {
 	if !library.AudioExt[strings.ToLower(filepath.Ext(rel))] {
 		return fmt.Errorf("%s is not an audio file: only audio can be deleted here", rel)
 	}
-	if strings.EqualFold(rel, ManifestName) {
+	if strings.EqualFold(rel, ManifestName) || strings.EqualFold(rel, LegacyManifestName) {
 		return errors.New("the manifest is not a music file")
 	}
 	// No link anywhere on the way: the delete must land inside this storage.
@@ -349,8 +365,8 @@ func (d *Drive) PruneEmptyDirs(under, dir string) int {
 // Flush writes the manifest to the drive.
 func (d *Drive) Flush() error { return d.save() }
 
-// ErrNotOurs is returned when a download would replace a file Listwright did not write.
-var ErrNotOurs = errors.New("a file is already there that Listwright did not write")
+// ErrNotOurs is returned when a download would replace a file Songbindle did not write.
+var ErrNotOurs = errors.New("a file is already there that Songbindle did not write")
 
 // Fetched returns the record of a downloaded file at rel.
 func (d *Drive) Fetched(rel string) (FetchedEntry, bool) {
@@ -359,7 +375,7 @@ func (d *Drive) Fetched(rel string) (FetchedEntry, bool) {
 }
 
 // WriteFetched adds a downloaded file (lyrics or a cover) at rel. It never
-// replaces a file Listwright did not write: if rel exists and is not in the
+// replaces a file Songbindle did not write: if rel exists and is not in the
 // record, it returns ErrNotOurs and touches nothing. A file recorded earlier
 // may be replaced. The file is written under a temporary name and renamed, and
 // the record reaches the manifest at the next Flush.
@@ -421,7 +437,7 @@ func (d *Drive) RemoveFetched(rel string) error {
 	k := key(rel)
 	e, ok := d.fetched[k]
 	if !ok {
-		return fmt.Errorf("%s was not downloaded by listwright; leaving it alone", rel)
+		return fmt.Errorf("%s was not downloaded by songbindle; leaving it alone", rel)
 	}
 	if !safeRel(e.Path) {
 		return fmt.Errorf("%s is not a path inside the storage", e.Path)
@@ -449,7 +465,7 @@ var scrobbleArchive = regexp.MustCompile(`^\.scrobbler-\d{4}-\d{2}-\d{2}\.log$`)
 const ScrobblerLog = ".scrobbler.log"
 
 // ArchiveScrobblerLog renames the scrobbler's own log at the storage root to
-// archive (".scrobbler-YYYY-MM-DD.log"). It is the one write to a file Listwright
+// archive (".scrobbler-YYYY-MM-DD.log"). It is the one write to a file Songbindle
 // did not create, so it is narrow: only ".scrobbler.log" can be the source, only
 // that archive name pattern can be the target, and an existing target is never
 // replaced. The caller must have asked the person first.

@@ -8,9 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/config"
-	"github.com/zanidnik-lgtm/listwright/internal/spotify"
-	"github.com/zanidnik-lgtm/listwright/internal/taste"
+	"github.com/zanidnik-lgtm/songbindle/internal/config"
+	"github.com/zanidnik-lgtm/songbindle/internal/spotify"
+	"github.com/zanidnik-lgtm/songbindle/internal/taste"
 )
 
 // Thin bindings for Spotify playlist links. The person registers a Spotify app
@@ -29,7 +29,7 @@ func (a *App) spotifyClient() (*spotify.Client, error) {
 		return nil, spotify.ErrNoClient
 	}
 	c := &spotify.Client{ClientID: st.SpotifyClientID, Refresh: st.SpotifyRefresh,
-		APIURL: os.Getenv("LISTWRIGHT_SPOTIFY_URL"), AuthURL: os.Getenv("LISTWRIGHT_SPOTIFY_AUTH_URL")}
+		APIURL: os.Getenv("SONGBINDLE_SPOTIFY_URL"), AuthURL: os.Getenv("SONGBINDLE_SPOTIFY_AUTH_URL")}
 	c.SaveRefresh = func(token string) error { return a.saveSpotify(c.ClientID, token) }
 	return c, nil
 }

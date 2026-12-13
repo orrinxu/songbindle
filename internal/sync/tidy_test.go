@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
 )
 
-// fetch records a lyrics or cover file as downloaded by Listwright (rel is under MUSIC/).
+// fetch records a lyrics or cover file as downloaded by Songbindle (rel is under MUSIC/).
 func (r *rig) fetch(rel, kind, body string) {
 	r.t.Helper()
 	d, err := drive.Open(r.player)

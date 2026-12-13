@@ -20,7 +20,7 @@ func openFolderCommand(goos, dir string) (string, []string) {
 	return "xdg-open", []string{dir}
 }
 
-// OpenSettingsFolder shows the folder that holds Listwright's settings in the
+// OpenSettingsFolder shows the folder that holds Songbindle's settings in the
 // system file manager, so the page never has to print its path.
 func (a *App) OpenSettingsFolder() error {
 	dir := a.cfg.Dir

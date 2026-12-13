@@ -11,8 +11,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/device"
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/device"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
 )
 
 // Language Study: the A50 series has a Language Study feature that reads the

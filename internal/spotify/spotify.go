@@ -36,7 +36,7 @@ var (
 	ErrRate     = errors.New("Spotify says too many requests: wait a few minutes and try again")
 	ErrNotFound = errors.New("Spotify does not know this playlist: check the link. A private playlist of someone else, and the playlists Spotify makes itself, look the same from here")
 	ErrRefused  = errors.New("Spotify refused the request: the client ID must belong to an account with Spotify Premium, and your account must be listed under User Management in its Spotify dashboard")
-	errUnread   = errors.New("Spotify sent an answer Listwright could not read")
+	errUnread   = errors.New("Spotify sent an answer Songbindle could not read")
 )
 
 // NotYours is the error for a playlist whose details Spotify gives but whose
@@ -48,7 +48,7 @@ func (e *NotYours) Error() string {
 	if e.Name != "" {
 		n = "“" + e.Name + "”"
 	}
-	return n + " belongs to someone else, and Spotify only gives Listwright the tracks of playlists you own or collaborate on. In Spotify, select its songs, add them to a new playlist of your own, and paste the link of that one."
+	return n + " belongs to someone else, and Spotify only gives Songbindle the tracks of playlists you own or collaborate on. In Spotify, select its songs, add them to a new playlist of your own, and paste the link of that one."
 }
 
 var (
@@ -112,7 +112,7 @@ func (c *Client) http() *http.Client {
 // do sends a request and returns the status, headers and body. Its error never
 // holds the request: that is where the tokens are.
 func (c *Client) do(req *http.Request) (int, http.Header, []byte, error) {
-	req.Header.Set("User-Agent", "Listwright (playlist tool)")
+	req.Header.Set("User-Agent", "Songbindle (playlist tool)")
 	res, err := c.http().Do(req)
 	if err != nil {
 		if ctxErr := req.Context().Err(); errors.Is(ctxErr, context.Canceled) {

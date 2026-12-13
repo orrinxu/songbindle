@@ -1,4 +1,4 @@
-Fonts bundled with Listwright (latin subsets, from Google Fonts). Each is
+Fonts bundled with Songbindle (latin subsets, from Google Fonts). Each is
 licensed under the SIL Open Font License 1.1 (https://openfontlicense.org).
 
 Sora            - Copyright 2020 The Sora Project Authors (https://github.com/sora-xor/sora-font)

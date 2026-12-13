@@ -1,6 +1,6 @@
 'use strict';
 // Scrobble upload: the scrobbler mod writes .scrobbler.log at the storage root;
-// Listwright sends its plays to Last.fm (track.scrobble, batches of 50) and, only
+// Songbindle sends its plays to Last.fm (track.scrobble, batches of 50) and, only
 // after the person confirms, renames the log. Signing needs the API's shared
 // secret and a session key from the desktop sign-in (Settings).
 
@@ -42,7 +42,7 @@ function scrobbleCard(l) {
     l.error ? h('div', { class: 'err' }, l.error) : null,
     !l.connected ? h('div', { class: 'warnbox', role: 'alert' }, h('span', { class: 'led warn', style: 'margin-top:6px' }), h('div', null, 'Not connected to Last.fm yet. ',
       h('button', { class: 'btn', type: 'button', onclick: () => showScreen('settings') }, 'Open Settings'))) : null,
-    h('div', { class: 'note', style: 'margin:0' }, 'Written by the scrobbler mod on the player (Beep Settings must be off for it to log). Listwright only reads the log’s documented format; it never changes it unless you archive it. Plays older than about two weeks may be ignored by Last.fm.'),
+    h('div', { class: 'note', style: 'margin:0' }, 'Written by the scrobbler mod on the player (Beep Settings must be off for it to log). Songbindle only reads the log’s documented format; it never changes it unless you archive it. Plays older than about two weeks may be ignored by Last.fm.'),
     out);
 }
 
@@ -67,7 +67,7 @@ function lastfmConnectCard(sv, save, status) {
     catch (e) { status.textContent = ''; alert(msg(e)); }
   } }, 'I’ve approved it');
   const connect = h('button', { class: 'btn', type: 'button', id: 'lf-connect', disabled: !canConnect, onclick: async () => {
-    try { await call('LastFMConnectStart'); started = true; approved.hidden = false; status.textContent = 'Last.fm opened in your browser: approve Listwright there, then press “I’ve approved it”.'; }
+    try { await call('LastFMConnectStart'); started = true; approved.hidden = false; status.textContent = 'Last.fm opened in your browser: approve Songbindle there, then press “I’ve approved it”.'; }
     catch (e) { status.textContent = ''; alert(msg(e)); }
   } }, sv.lastfmConnected ? 'Connect again' : 'Connect Last.fm');
   const disc = h('button', { class: 'btn', type: 'button', id: 'lf-disconnect', disabled: !sv.lastfmConnected, onclick: async () => {
@@ -75,8 +75,8 @@ function lastfmConnectCard(sv, save, status) {
   } }, 'Disconnect');
   return h('div', { class: 'card', id: 'scrobble-card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
     h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Send plays to Last.fm (scrobbling)'),
-    h('div', { class: 'note', style: 'margin:0' }, 'Optional. If your player runs the scrobbler mod, Listwright can upload its log. Unlike the playlist features, this one ',
-      h('b', null, 'needs the shared secret'), ' of your Last.fm API account (shown next to the API key), because submitting plays is signed on your behalf. The secret and the session key are stored only in your Listwright settings folder on this computer and are never shown again. Plays are sent in batches of 50; the artist, title, album, track number, length and the time played are sent, nothing else.'),
+    h('div', { class: 'note', style: 'margin:0' }, 'Optional. If your player runs the scrobbler mod, Songbindle can upload its log. Unlike the playlist features, this one ',
+      h('b', null, 'needs the shared secret'), ' of your Last.fm API account (shown next to the API key), because submitting plays is signed on your behalf. The secret and the session key are stored only in your Songbindle settings folder on this computer and are never shown again. Plays are sent in batches of 50; the artist, title, album, track number, length and the time played are sent, nothing else.'),
     h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, secIn, saveSec, clearSec, h('span', { class: 'pill' + (sv.lastfmSecretSet ? '' : ' mute') }, sv.lastfmSecretSet ? 'Secret saved' : 'No secret')),
     h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, connect, approved, disc,
       h('span', { class: 'pill' + (sv.lastfmConnected ? '' : ' mute'), id: 'lf-state' }, sv.lastfmConnected ? 'Connected as ' + (sv.lastfmUser || '?') : 'Not connected')),

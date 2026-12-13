@@ -16,7 +16,7 @@ func TestWriteRefusesForeignFilesAndCleanRemovesOnlyOwn(t *testing.T) {
 
 	d, _ := Open(root)
 	if err := d.Write("MUSIC/Mine.m3u", []byte("y"), false); err == nil {
-		t.Fatal("overwrote a playlist listwright did not write")
+		t.Fatal("overwrote a playlist songbindle did not write")
 	}
 	if err := d.Write("MUSIC/Jazz.m3u8", []byte("a"), false); err != nil {
 		t.Fatal(err)
@@ -201,7 +201,7 @@ func TestFetchedFilesAreAddedNeverOverwrittenUnlessOurs(t *testing.T) {
 
 	d, _ := Open(root)
 	if err := d.WriteFetched("Album/01.lrc", []byte("downloaded"), "lyrics", "lrclib"); !errors.Is(err, ErrNotOurs) {
-		t.Fatalf("overwrote a file Listwright did not write: %v", err)
+		t.Fatalf("overwrote a file Songbindle did not write: %v", err)
 	}
 	if b, _ := os.ReadFile(mine); string(b) != "the user's own" {
 		t.Fatalf("file changed: %q", b)
@@ -302,5 +302,53 @@ func TestArchiveScrobblerLogIsNarrow(t *testing.T) {
 	}
 	if err := ArchiveScrobblerLog(t.TempDir(), ".scrobbler-2026-11-30.log"); err == nil {
 		t.Fatal("archived a log that does not exist")
+	}
+}
+
+// A player filled by v0.1.1 or older has its records under the app's old name.
+func TestLegacyManifestIsReadAndReplacedOnSave(t *testing.T) {
+	root := t.TempDir()
+	legacy, current := filepath.Join(root, LegacyManifestName), filepath.Join(root, ManifestName)
+	old := `{"files":["MUSIC/Jazz.m3u8"],"music":[{"path":"MUSIC/a.flac","size":3,"mtime":5}],"fetched":[{"path":"MUSIC/a.lrc","kind":"lyrics","size":2}]}`
+	os.WriteFile(legacy, []byte(old), 0o644)
+	d, err := Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(current); err == nil {
+		t.Fatal("opening a player must not write to it")
+	}
+	if err := d.Write("MUSIC/Jazz.m3u8", []byte("new"), false); err != nil {
+		t.Fatalf("its own old playlist was refused: %v", err)
+	}
+	if _, err := os.Stat(legacy); err == nil {
+		t.Fatal("the old record is still there")
+	}
+	d, err = Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	e, ok := d.Music("MUSIC/a.flac")
+	if !d.Owns("MUSIC/Jazz.m3u8") || !ok || e.Size != 3 || e.MTime != 5 || len(d.fetched) != 1 {
+		t.Fatalf("records lost: %+v", d)
+	}
+}
+
+func TestCurrentManifestWinsAndLeavesAnOldOneAlone(t *testing.T) {
+	root := t.TempDir()
+	os.WriteFile(filepath.Join(root, ManifestName), []byte(`{"files":["MUSIC/New.m3u8"]}`), 0o644)
+	os.WriteFile(filepath.Join(root, LegacyManifestName), []byte(`{"files":["MUSIC/Old.m3u8"]}`), 0o644)
+	d, err := Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !d.Owns("MUSIC/New.m3u8") || d.Owns("MUSIC/Old.m3u8") {
+		t.Fatal("wrong record read")
+	}
+	if err := d.Write("MUSIC/B.m3u8", []byte("b"), false); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(root, LegacyManifestName)); err != nil {
+		t.Fatal("a record that was not read was removed")
 	}
 }

@@ -1,5 +1,5 @@
 {
-  "note": "Listwright never downloads, ships or runs any installer, UPG or flasher. It only detects, describes, links and backs up. What follows comes from the mods' own pages and from user reports; none of it has been verified by Listwright on a device.",
+  "note": "Songbindle never downloads, ships or runs any installer, UPG or flasher. It only detects, describes, links and backs up. What follows comes from the mods' own pages and from user reports; none of it has been verified by Songbindle on a device.",
   "device": "Sony NW-A55 (A50 series)",
   "mods": [
     {
@@ -56,11 +56,11 @@
       "author": "unknown321",
       "link": "https://github.com/unknown321/scrobbler",
       "what": "A third-party mod by unknown321 that records what you play on the player to a log file.",
-      "does": "Writes .scrobbler.log at the root of the internal storage, in the Audioscrobbler/Rockbox log format; Listwright can send that log to Last.fm (Device page).",
+      "does": "Writes .scrobbler.log at the root of the internal storage, in the Audioscrobbler/Rockbox log format; Songbindle can send that log to Last.fm (Device page).",
       "good": [
         "logs every play on the player",
         "works on stock and Walkman One",
-        "Listwright can upload the log to Last.fm"
+        "Songbindle can upload the log to Last.fm"
       ],
       "bad": [
         "the player's Beep Settings must be off",
@@ -77,6 +77,6 @@
     "warning": "Firmware updates can't be reverted.",
     "link": "https://www.sony.com/electronics/support/walkman-nw-a-series/nw-a55",
     "linkLabel": "Sony's NW-A55 support page",
-    "linkNote": "The address has not been checked by Listwright; if it does not open, search for NW-A55 support on Sony's site."
+    "linkNote": "The address has not been checked by Songbindle; if it does not open, search for NW-A55 support on Sony's site."
   }
 }

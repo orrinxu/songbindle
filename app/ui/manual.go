@@ -8,10 +8,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/device"
-	"github.com/zanidnik-lgtm/listwright/internal/library"
-	"github.com/zanidnik-lgtm/listwright/internal/manual"
-	"github.com/zanidnik-lgtm/listwright/internal/plan"
+	"github.com/zanidnik-lgtm/songbindle/internal/device"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/manual"
+	"github.com/zanidnik-lgtm/songbindle/internal/plan"
 )
 
 // Thin bindings for manual playlists: the rules (999, one storage, order,
@@ -183,7 +183,7 @@ func (a *App) ManualRename(root, id, name string) (ManualView, error) {
 	})
 }
 
-// ManualDelete removes a playlist from Listwright. Files already written stay on the player.
+// ManualDelete removes a playlist from Songbindle. Files already written stay on the player.
 func (a *App) ManualDelete(id string) error {
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -247,7 +247,7 @@ type ManualImportResult struct {
 	Cut        int        `json:"cut"`
 }
 
-// ManualImport copies a playlist found on the player into a new Listwright
+// ManualImport copies a playlist found on the player into a new Songbindle
 // playlist called "<name> (copy)". The original file is only read.
 func (a *App) ManualImport(root, rel string) (ManualImportResult, error) {
 	clean := path.Clean(strings.TrimPrefix(filepath.ToSlash(rel), "/"))

@@ -5,7 +5,7 @@
 //
 // Nothing here copies until a Plan has been built and Run is called on it.
 // Everything that lands on the drive is recorded in the drive's manifest
-// (internal/drive), and the only music Listwright ever removes is a file that
+// (internal/drive), and the only music Songbindle ever removes is a file that
 // record says it copied itself.
 package sync
 
@@ -20,7 +20,7 @@ import (
 
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
 )
 
 // Kind says what a file is.

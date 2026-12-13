@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/fold"
-	"github.com/zanidnik-lgtm/listwright/internal/lookup"
+	"github.com/zanidnik-lgtm/songbindle/internal/fold"
+	"github.com/zanidnik-lgtm/songbindle/internal/lookup"
 )
 
 // DefaultBaseURL is LRCLIB's root.
@@ -124,7 +124,7 @@ func (c *Client) Find(ctx context.Context, t Track) (Result, error) {
 	}
 	var all []record
 	if json.Unmarshal(resp.Body, &all) != nil {
-		return Result{}, errors.New("LRCLIB sent an answer Listwright could not read")
+		return Result{}, errors.New("LRCLIB sent an answer Songbindle could not read")
 	}
 	var match []record
 	for _, r := range all {

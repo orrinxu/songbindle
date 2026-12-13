@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zanidnik-lgtm/listwright/internal/m3u"
-	"github.com/zanidnik-lgtm/listwright/internal/rules"
+	"github.com/zanidnik-lgtm/songbindle/internal/m3u"
+	"github.com/zanidnik-lgtm/songbindle/internal/rules"
 )
 
 func TestSettingsDefaultsAndRoundTrip(t *testing.T) {

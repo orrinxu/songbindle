@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/lookup"
+	"github.com/zanidnik-lgtm/songbindle/internal/lookup"
 )
 
 const (
@@ -76,7 +76,7 @@ func TestConfidentMatchFetchesTheFrontImage(t *testing.T) {
 		t.Fatalf("query %q, want %q", f.queries[0], want)
 	}
 	for _, ua := range f.uas {
-		if ua != "Listwright/test (https://github.com/zanidnik-lgtm/listwright)" {
+		if ua != "Songbindle/test (https://github.com/zanidnik-lgtm/songbindle)" {
 			t.Fatalf("User-Agent %q", ua)
 		}
 	}

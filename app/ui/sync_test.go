@@ -13,8 +13,8 @@ func TestSyncThroughTheBindings(t *testing.T) {
 	lib := filepath.Join(base, "pc")
 	os.MkdirAll(filepath.Join(player, "MUSIC"), 0o755)
 	writeFile(t, filepath.Join(lib, "Artist", "Album", "1.mp3"))
-	t.Setenv("LISTWRIGHT_CONFIG_DIR", filepath.Join(base, "cfg"))
-	t.Setenv("LISTWRIGHT_DRIVE", player)
+	t.Setenv("SONGBINDLE_CONFIG_DIR", filepath.Join(base, "cfg"))
+	t.Setenv("SONGBINDLE_DRIVE", player)
 
 	a := New()
 	var events []string
@@ -83,8 +83,8 @@ func TestSendToLanguageStudyThroughTheBindings(t *testing.T) {
 	player := filepath.Join(base, "player")
 	os.MkdirAll(filepath.Join(player, "MUSIC"), 0o755)
 	writeFile(t, filepath.Join(player, "MUSIC", "Artist", "Album", "1.mp3"))
-	t.Setenv("LISTWRIGHT_CONFIG_DIR", filepath.Join(base, "cfg"))
-	t.Setenv("LISTWRIGHT_DRIVE", player)
+	t.Setenv("SONGBINDLE_CONFIG_DIR", filepath.Join(base, "cfg"))
+	t.Setenv("SONGBINDLE_DRIVE", player)
 	a := New()
 	a.Storages()
 	if _, err := a.StudyPlan(player, []string{"MUSIC/not/there.mp3"}); err == nil {

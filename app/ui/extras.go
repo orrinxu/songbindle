@@ -8,11 +8,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/coverart"
-	"github.com/zanidnik-lgtm/listwright/internal/extras"
-	"github.com/zanidnik-lgtm/listwright/internal/lookup"
-	"github.com/zanidnik-lgtm/listwright/internal/lyrics"
-	musicsync "github.com/zanidnik-lgtm/listwright/internal/sync"
+	"github.com/zanidnik-lgtm/songbindle/internal/coverart"
+	"github.com/zanidnik-lgtm/songbindle/internal/extras"
+	"github.com/zanidnik-lgtm/songbindle/internal/lookup"
+	"github.com/zanidnik-lgtm/songbindle/internal/lyrics"
+	musicsync "github.com/zanidnik-lgtm/songbindle/internal/sync"
 )
 
 // The "Lyrics & art" feature: the logic is in internal/extras. These bindings
@@ -56,20 +56,20 @@ func envOr(name, def string) string {
 }
 
 // extraClients builds the online clients. The service addresses can be pointed
-// at a local server with LISTWRIGHT_LRCLIB_URL, LISTWRIGHT_MUSICBRAINZ_URL and
-// LISTWRIGHT_COVERART_URL (for tests and demos). MusicBrainz is held to one
+// at a local server with SONGBINDLE_LRCLIB_URL, SONGBINDLE_MUSICBRAINZ_URL and
+// SONGBINDLE_COVERART_URL (for tests and demos). MusicBrainz is held to one
 // request a second, as its rules say.
 func (a *App) extraClients() extras.Clients {
 	cache := lookup.DefaultCacheDir()
 	ua := lookup.UserAgent(Version)
 	return extras.Clients{
 		Lyrics: &lyrics.Client{
-			BaseURL: envOr("LISTWRIGHT_LRCLIB_URL", lyrics.DefaultBaseURL),
+			BaseURL: envOr("SONGBINDLE_LRCLIB_URL", lyrics.DefaultBaseURL),
 			F:       &lookup.Fetcher{UserAgent: ua, CacheDir: filepath.Join(cache, "lrclib"), MinInterval: 250 * time.Millisecond},
 		},
 		Cover: &coverart.Client{
-			MusicBrainzURL: envOr("LISTWRIGHT_MUSICBRAINZ_URL", coverart.DefaultMusicBrainzURL),
-			ArchiveURL:     envOr("LISTWRIGHT_COVERART_URL", coverart.DefaultArchiveURL),
+			MusicBrainzURL: envOr("SONGBINDLE_MUSICBRAINZ_URL", coverart.DefaultMusicBrainzURL),
+			ArchiveURL:     envOr("SONGBINDLE_COVERART_URL", coverart.DefaultArchiveURL),
 			MB:             &lookup.Fetcher{UserAgent: ua, CacheDir: filepath.Join(cache, "musicbrainz"), MinInterval: 1100 * time.Millisecond},
 			CAA:            &lookup.Fetcher{UserAgent: ua, CacheDir: filepath.Join(cache, "coverart"), MinInterval: 250 * time.Millisecond, MaxBody: 6 << 20},
 		},

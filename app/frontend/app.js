@@ -1,5 +1,5 @@
 'use strict';
-// Listwright window. Plain JS, no framework. All data comes from the Go side
+// Songbindle window. Plain JS, no framework. All data comes from the Go side
 // (window.go.ui.App.*); nothing here touches a drive. Text from music tags
 // and file names is only ever put in the page with textContent (see h()).
 
@@ -26,7 +26,7 @@ function waitBackend(timeoutMs = 5000) {
         if (backend()) return resolve(backend());
         if (Date.now() - t0 > timeoutMs) {
           backendReady = null;
-          return reject('The Listwright backend is not running (open this page through the app).');
+          return reject('The Songbindle backend is not running (open this page through the app).');
         }
         setTimeout(tick, 50);
       };
@@ -192,8 +192,8 @@ async function viewDevice(main, live) {
     ss.length ? grid : h('div', { class: 'empty' },
       h('div', { class: 'dev-big', style: 'margin:0 auto 16px' }, deviceSVG('none', 'black')),
       h('p', null, 'Connect the player over USB (as a drive), or pick its folder by hand.'),
-      h('p', { class: 'note' }, 'Listwright looks for a drive with a MUSIC folder: drive letters on Windows, /Volumes on macOS, /media/$USER and /run/media/$USER on Linux.')),
-    h('p', { class: 'note' }, 'A playlist can only list tracks from its own storage, so Listwright builds each storage separately. Playlists marked foreign were not written by Listwright and are never changed.'),
+      h('p', { class: 'note' }, 'Songbindle looks for a drive with a MUSIC folder: drive letters on Windows, /Volumes on macOS, /media/$USER and /run/media/$USER on Linux.')),
+    h('p', { class: 'note' }, 'A playlist can only list tracks from its own storage, so Songbindle builds each storage separately. Playlists marked foreign were not written by Songbindle and are never changed.'),
     playerStatusCard(),
     ss.length ? styleCta() : null,
     ss.length ? await scrobbleCards() : null);
@@ -206,7 +206,7 @@ function storeCard(s) {
     h('div', { style: 'display:flex;align-items:center;gap:10px;flex-wrap:wrap' },
       h('h3', null, storageName(s)),
       h('span', { class: 'pill mute' }, (s.label ? s.label + ' · ' : '') + s.root),
-      s.kind === 'unknown' ? h('span', { class: 'pill warn', title: 'Listwright guesses internal memory from the volume label WALKMAN' }, 'Not sure which') : null),
+      s.kind === 'unknown' ? h('span', { class: 'pill warn', title: 'Songbindle guesses internal memory from the volume label WALKMAN' }, 'Not sure which') : null),
     s.error ? h('div', { class: 'err' }, s.error) : null,
     !s.musicDir ? h('div', { class: 'note', style: 'margin:0' }, 'This folder has no MUSIC folder.') : null,
     h('div', { class: 'stats' },
@@ -215,9 +215,9 @@ function storeCard(s) {
       h('div', null, h('span', { class: 'label' }, 'Of'), h('b', null, bytes(s.totalBytes)))),
     storageBar(s),
     h('div', null,
-      h('span', { class: 'label' }, 'Playlists on this storage · ' + s.playlists.length + (mine ? ' · ' + mine + ' by Listwright' : '')),
+      h('span', { class: 'label' }, 'Playlists on this storage · ' + s.playlists.length + (mine ? ' · ' + mine + ' by Songbindle' : '')),
       s.playlists.length ? s.playlists.map(p => h('div', { class: 'pl', title: p.rel },
-        h('span', { class: 'pill' + (p.owned ? '' : ' mute') }, p.owned ? 'Listwright' : 'Foreign'),
+        h('span', { class: 'pill' + (p.owned ? '' : ' mute') }, p.owned ? 'Songbindle' : 'Foreign'),
         h('span', null, p.name), h('span', { class: 'num' }, fmt(p.tracks)))) : h('div', { class: 'note' }, 'None yet.')),
     learningCard(s),
     s.root === state.root
@@ -233,7 +233,7 @@ function styleCta() {
   }
   return h('div', { class: 'cta' }, h('span', { class: 'led warn' }),
     h('div', null, h('b', null, 'Playlist format not verified on this player'),
-      h('p', null, 'The firmware’s accepted spelling (extension, BOM, slashes, paths) is not known yet. Listwright writes ten test playlists and asks which ones play.')),
+      h('p', null, 'The firmware’s accepted spelling (extension, BOM, slashes, paths) is not known yet. Songbindle writes ten test playlists and asks which ones play.')),
     h('button', { class: 'btn pri', type: 'button', onclick: () => showScreen('probe') }, 'Run format probe'));
 }
 
@@ -460,7 +460,7 @@ async function viewSmart(main, live) {
   form();
   const rv = await call('Rules');
   state.rulesPath = rv.path;
-  if (!status.textContent) status.textContent = 'Rules saved in your Listwright settings folder.';
+  if (!status.textContent) status.textContent = 'Rules saved in your Songbindle settings folder.';
 }
 
 // normalize turns the form's rule into the file format (see examples/rules.json).
@@ -509,12 +509,12 @@ async function viewWrite(main, live) {
   const right = h('div', null,
     h('div', { class: 'card grp', style: 'border-color:var(--tape)' },
       h('div', { class: 'gh' }, h('span', { class: 'pill warn' }, 'Not touched'), h('b', null, p.foreign.length + ' foreign playlist' + (p.foreign.length === 1 ? '' : 's'))),
-      p.foreign.map(f => h('div', { class: 'dl' }, h('span', { class: 'sym same-c' }, '≠'), h('span', { class: 'nm', title: f.rel }, f.name), h('span', { class: 'sp' }), h('span', { class: 'note', style: 'margin:0' }, 'not in .listwright.json'))),
-      h('div', { class: 'dl', style: 'color:var(--ink2)' }, 'Listwright did not write these, so it leaves them alone. A playlist of yours with the same name as one of them is not written.')),
+      p.foreign.map(f => h('div', { class: 'dl' }, h('span', { class: 'sym same-c' }, '≠'), h('span', { class: 'nm', title: f.rel }, f.name), h('span', { class: 'sp' }), h('span', { class: 'note', style: 'margin:0' }, 'not in .songbindle.json'))),
+      h('div', { class: 'dl', style: 'color:var(--ink2)' }, 'Songbindle did not write these, so it leaves them alone. A playlist of yours with the same name as one of them is not written.')),
     h('div', { class: 'card', style: 'padding:14px' }, h('span', { class: 'label' }, 'Summary'),
       h('div', { class: 'kv mono', style: 'margin-top:10px' },
         h('span', null, 'writes'), h('span', null, pending + ' file' + (pending === 1 ? '' : 's') + ' in ' + where),
-        h('span', null, 'record'), h('span', null, '.listwright.json updated'),
+        h('span', null, 'record'), h('span', null, '.songbindle.json updated'),
         h('span', null, 'style'), h('span', null, styleText + (state.styleSet ? '' : ' (default, not verified)')),
         h('span', null, 'music files'), h('span', null, 'never modified'))));
 
@@ -563,7 +563,7 @@ async function viewProbe(main, live) {
 
   if (pr.step === 1) {
     body.append(
-      h('p', { style: 'margin:0;color:var(--ink2);max-width:70ch' }, 'The player’s firmware does not say which playlist spelling it accepts. Listwright writes ten small test playlists to ' + storageName(c) + ', each spelled differently and all listing the same three tracks (one with an accented path, the deepest folder, the first track). You then see which ones play on the player.'),
+      h('p', { style: 'margin:0;color:var(--ink2);max-width:70ch' }, 'The player’s firmware does not say which playlist spelling it accepts. Songbindle writes ten small test playlists to ' + storageName(c) + ', each spelled differently and all listing the same three tracks (one with an accented path, the deepest folder, the first track). You then see which ones play on the player.'),
       h('div', { class: 'card' }, pr.variants.map(v => h('div', { class: 'pr', style: 'grid-template-columns:48px 1fr' }, h('b', { class: 'num' }, v.id), h('span', null, v.about)))),
       err,
       h('div', { style: 'display:flex;gap:10px;align-items:center' },
@@ -572,10 +572,10 @@ async function viewProbe(main, live) {
           try { await call('ProbeWrite', state.root); pr.step = 2; showScreen('probe'); } catch (x) { e.target.disabled = false; fail(x); }
         } }, 'Write ' + pr.variants.length + ' probes to ' + storageName(c)),
         h('button', { class: 'btn', type: 'button', onclick: next(3) }, 'I already did this'),
-        h('span', { class: 'note', style: 'margin:0' }, 'Only the probe files and an answer sheet are written, and they are recorded in .listwright.json so they can be removed.')));
+        h('span', { class: 'note', style: 'margin:0' }, 'Only the probe files and an answer sheet are written, and they are recorded in .songbindle.json so they can be removed.')));
   } else if (pr.step === 2) {
     body.append(
-      h('p', { style: 'margin:0;max-width:70ch' }, 'Probes and LISTWRIGHT PROBE KEY.txt are on the player. Now:'),
+      h('p', { style: 'margin:0;max-width:70ch' }, 'Probes and SONGBINDLE PROBE KEY.txt are on the player. Now:'),
       h('ol', { style: 'margin:0;color:var(--ink2);line-height:1.8' },
         h('li', null, 'Eject the player and unplug it.'),
         h('li', null, 'Let the player rebuild its database (it does this when it starts after a USB connection).'),
@@ -617,7 +617,7 @@ async function viewProbe(main, live) {
       err,
       saveBtn,
       pr.saved ? h('div', { style: 'display:flex;flex-direction:column;gap:8px' },
-        h('div', { class: 'note', style: 'margin:0' }, 'Saved in the Listwright config folder; every build now uses it.' + (pr.removed ? '' : ' The probe playlists are still on the player.')),
+        h('div', { class: 'note', style: 'margin:0' }, 'Saved in the Songbindle config folder; every build now uses it.' + (pr.removed ? '' : ' The probe playlists are still on the player.')),
         pr.removed ? h('div', { class: 'note', style: 'margin:0' }, 'Removed ' + pr.removed.length + ' probe files.')
           : h('button', { class: 'btn', type: 'button', onclick: async () => { try { pr.removed = await call('ProbeRemove', state.root); showScreen('probe'); } catch (x) { fail(x); } } }, 'Remove the probes from the player')) : null,
       h('button', { class: 'btn', type: 'button', onclick: next(3) }, 'Back')));

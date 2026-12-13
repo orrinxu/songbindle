@@ -12,8 +12,8 @@ func TestTasteWriteWritesOnlyTheChosenPlaylists(t *testing.T) {
 	player := filepath.Join(base, "player")
 	writeFile(t, filepath.Join(player, "MUSIC", "Artist", "Album", "1.mp3"))
 	writeFile(t, filepath.Join(player, "MUSIC", "Artist", "Album", "2.mp3"))
-	t.Setenv("LISTWRIGHT_CONFIG_DIR", filepath.Join(base, "cfg"))
-	t.Setenv("LISTWRIGHT_DRIVE", player)
+	t.Setenv("SONGBINDLE_CONFIG_DIR", filepath.Join(base, "cfg"))
+	t.Setenv("SONGBINDLE_DRIVE", player)
 	a := New()
 	a.Storages()
 	one, two := "MUSIC/Artist/Album/1.mp3", "MUSIC/Artist/Album/2.mp3"
@@ -22,7 +22,7 @@ func TestTasteWriteWritesOnlyTheChosenPlaylists(t *testing.T) {
 	if _, err := a.TasteSend(player, []SendItem{{Name: "Waiting", Paths: []string{one}}}); err != nil {
 		t.Fatal(err)
 	}
-	// A playlist Listwright did not write: never replaced.
+	// A playlist Songbindle did not write: never replaced.
 	foreign := filepath.Join(player, "MUSIC", "Theirs"+playlistExt(t, a, player))
 	if err := os.WriteFile(foreign, []byte("theirs"), 0o644); err != nil {
 		t.Fatal(err)

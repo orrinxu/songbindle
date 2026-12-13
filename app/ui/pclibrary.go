@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/device"
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
-	"github.com/zanidnik-lgtm/listwright/internal/library"
-	musicsync "github.com/zanidnik-lgtm/listwright/internal/sync"
+	"github.com/zanidnik-lgtm/songbindle/internal/device"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
+	musicsync "github.com/zanidnik-lgtm/songbindle/internal/sync"
 )
 
 // pcScan reads the PC library folders from Settings (cached until rescan, or
@@ -248,7 +248,7 @@ func (a *App) PcTrackInfo(rel string) (*TrackInfo, error) {
 // PlayerRow is one audio file on the player in the Library page.
 type PlayerRow struct {
 	library.Track
-	Ours bool `json:"ours"` // Listwright copied it
+	Ours bool `json:"ours"` // Songbindle copied it
 }
 
 // PlayerLibrary lists the audio files the player's storage holds (the music
@@ -287,7 +287,7 @@ func (a *App) knownOnPlayer(root string, paths []string) ([]library.Track, error
 		k := strings.ToLower(filepath.ToSlash(p))
 		t, ok := known[k]
 		if !ok {
-			return nil, errors.New(p + " is not an audio file Listwright found on this storage")
+			return nil, errors.New(p + " is not an audio file Songbindle found on this storage")
 		}
 		if !seen[k] {
 			seen[k] = true
@@ -310,14 +310,14 @@ func (a *App) PlayerTrackInfo(root, rel string) (*TrackInfo, error) {
 type DeleteFile struct {
 	Path string `json:"path"`
 	Size int64  `json:"size"`
-	Ours bool   `json:"ours"` // Listwright copied it
+	Ours bool   `json:"ours"` // Songbindle copied it
 }
 
 // DeletePreview is what the confirmation shows before anything is deleted.
 type DeletePreview struct {
 	Files     []DeleteFile `json:"files"`
 	Bytes     int64        `json:"bytes"`
-	Foreign   int          `json:"foreign"`   // files Listwright did not copy
+	Foreign   int          `json:"foreign"`   // files Songbindle did not copy
 	Untick    int          `json:"untick"`    // of them ticked in the PC selection: they will be unticked
 	Playlists []string     `json:"playlists"` // playlists on the player that list one of them (reported, never edited)
 }
@@ -388,7 +388,7 @@ func untick(sel []string, music string, deleted []string) ([]string, int) {
 
 // DeleteFromPlayer deletes the audio files at paths from the storage at root:
 // the Library page's explicit, person-started "Delete from player". It may
-// delete files Listwright did not copy; sync never does (see
+// delete files Songbindle did not copy; sync never does (see
 // drive.DeleteMusicByUser). The window must have shown the confirmation first.
 func (a *App) DeleteFromPlayer(root string, paths []string) (*DeleteOutcome, error) {
 	if err := a.writeBlocked(root); err != nil {

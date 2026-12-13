@@ -5,8 +5,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/config"
-	"github.com/zanidnik-lgtm/listwright/internal/spotify"
+	"github.com/zanidnik-lgtm/songbindle/internal/config"
+	"github.com/zanidnik-lgtm/songbindle/internal/spotify"
 )
 
 // SettingsView is what the Settings screen shows. The Last.fm key is never

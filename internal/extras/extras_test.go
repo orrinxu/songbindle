@@ -15,10 +15,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/coverart"
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
-	"github.com/zanidnik-lgtm/listwright/internal/lookup"
-	"github.com/zanidnik-lgtm/listwright/internal/lyrics"
+	"github.com/zanidnik-lgtm/songbindle/internal/coverart"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/lookup"
+	"github.com/zanidnik-lgtm/songbindle/internal/lyrics"
 )
 
 // id3 builds a tiny MP3 with an ID3v2.4 tag: enough for the tag reader.

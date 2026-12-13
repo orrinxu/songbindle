@@ -1,6 +1,6 @@
 // Package plan works out what a build would do to a drive, before it does it.
 // The review screen shows a Plan; Write puts exactly that plan on the drive,
-// through internal/drive, which only replaces files Listwright wrote itself.
+// through internal/drive, which only replaces files Songbindle wrote itself.
 package plan
 
 import (
@@ -14,11 +14,11 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/device"
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
-	"github.com/zanidnik-lgtm/listwright/internal/library"
-	"github.com/zanidnik-lgtm/listwright/internal/m3u"
-	"github.com/zanidnik-lgtm/listwright/internal/rules"
+	"github.com/zanidnik-lgtm/songbindle/internal/device"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/m3u"
+	"github.com/zanidnik-lgtm/songbindle/internal/rules"
 )
 
 // MaxTracks is the player's limit per playlist (Sony NW-A50 help guide).
@@ -29,9 +29,9 @@ type Status string
 
 const (
 	New       Status = "new"       // no such file yet
-	Updated   Status = "updated"   // Listwright wrote it before and the content differs
-	Unchanged Status = "unchanged" // Listwright wrote it before and it is identical
-	Blocked   Status = "blocked"   // a playlist Listwright did not write has this name: left alone
+	Updated   Status = "updated"   // Songbindle wrote it before and the content differs
+	Unchanged Status = "unchanged" // Songbindle wrote it before and it is identical
+	Blocked   Status = "blocked"   // a playlist Songbindle did not write has this name: left alone
 	Empty     Status = "empty"     // no track matches: nothing to write
 	Clash     Status = "clash"     // another rule already writes this file name
 )
@@ -56,7 +56,7 @@ type Plan struct {
 	Dir     string            `json:"dir"`
 	Style   m3u.Style         `json:"style"`
 	Items   []Item            `json:"items"`
-	Foreign []device.Playlist `json:"foreign"` // playlists on the drive that Listwright did not write
+	Foreign []device.Playlist `json:"foreign"` // playlists on the drive that Songbindle did not write
 }
 
 // Result is what Write did.

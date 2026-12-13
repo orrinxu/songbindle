@@ -1,7 +1,7 @@
 // Package extras adds lyrics (.lrc files) and missing cover art (cover.jpg)
 // next to music, on a player or in a PC library folder. It only ever ADDS files: an audio file is read for its tags
 // and length and never written, re-tagged or deleted, and a file that
-// Listwright did not write is never replaced. What it wrote is recorded in the
+// Songbindle did not write is never replaced. What it wrote is recorded in the
 // manifest (internal/drive) at the root it worked in.
 //
 // The work is in two steps so the person sees the plan first: Scan reads the
@@ -23,8 +23,8 @@ import (
 
 	"github.com/dhowden/tag"
 
-	"github.com/zanidnik-lgtm/listwright/internal/fold"
-	"github.com/zanidnik-lgtm/listwright/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/fold"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
 )
 
 // Kinds of file this package adds.

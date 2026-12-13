@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/lastfm"
-	"github.com/zanidnik-lgtm/listwright/internal/manual"
-	"github.com/zanidnik-lgtm/listwright/internal/plan"
-	"github.com/zanidnik-lgtm/listwright/internal/taste"
+	"github.com/zanidnik-lgtm/songbindle/internal/lastfm"
+	"github.com/zanidnik-lgtm/songbindle/internal/manual"
+	"github.com/zanidnik-lgtm/songbindle/internal/plan"
+	"github.com/zanidnik-lgtm/songbindle/internal/taste"
 )
 
 // Thin bindings for the "From your taste" screen. Parsing, matching and the
@@ -59,11 +59,11 @@ func (a *App) lastfmClient() (*lastfm.Client, error) {
 	if err != nil {
 		return nil, err
 	}
-	c := &lastfm.Client{Key: st.LastFMKey, BaseURL: os.Getenv("LISTWRIGHT_LASTFM_URL")}
-	if dir := os.Getenv("LISTWRIGHT_CACHE_DIR"); dir != "" {
+	c := &lastfm.Client{Key: st.LastFMKey, BaseURL: os.Getenv("SONGBINDLE_LASTFM_URL")}
+	if dir := os.Getenv("SONGBINDLE_CACHE_DIR"); dir != "" {
 		c.CacheDir = filepath.Join(dir, "lastfm")
 	} else if d, err := os.UserCacheDir(); err == nil {
-		c.CacheDir = filepath.Join(d, "Listwright", "lastfm")
+		c.CacheDir = filepath.Join(d, "Songbindle", "lastfm")
 	}
 	return c, nil
 }
@@ -180,15 +180,15 @@ func (a *App) TasteSend(root string, items []SendItem) ([]string, error) {
 // TasteWritten says what TasteWrite did with each playlist, by name.
 type TasteWritten struct {
 	Written  []string `json:"written"`  // new on the player
-	Replaced []string `json:"replaced"` // Listwright's own earlier file, now changed
+	Replaced []string `json:"replaced"` // Songbindle's own earlier file, now changed
 	Same     []string `json:"same"`     // already on the player, identical
-	Refused  []string `json:"refused"`  // the player has a playlist of that name that Listwright did not write
+	Refused  []string `json:"refused"`  // the player has a playlist of that name that Songbindle did not write
 }
 
 // TasteWrite saves the chosen proposals like TasteSend and writes them to the
 // player at once. Only these playlists are written: anything else that waits
 // for the write review keeps waiting. The rules of the review hold: a file
-// Listwright did not write is never replaced.
+// Songbindle did not write is never replaced.
 func (a *App) TasteWrite(root string, items []SendItem) (TasteWritten, error) {
 	res := TasteWritten{Written: []string{}, Replaced: []string{}, Same: []string{}, Refused: []string{}}
 	if len(items) == 0 {

@@ -6,7 +6,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/fold"
+	"github.com/zanidnik-lgtm/songbindle/internal/fold"
 )
 
 // Album is one album of an artist.

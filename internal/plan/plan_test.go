@@ -8,8 +8,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/library"
-	"github.com/zanidnik-lgtm/listwright/internal/rules"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/rules"
 )
 
 var now = time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
@@ -125,7 +125,7 @@ func TestWriteCannotOverwriteFileThatAppearedAfterReview(t *testing.T) {
 	late := filepath.Join(root, "MUSIC", "Jazz.m3u8")
 	os.WriteFile(late, []byte("late\n"), 0o644)
 	if _, err := p.Write(); err == nil {
-		t.Fatal("Write replaced a file Listwright does not own")
+		t.Fatal("Write replaced a file Songbindle does not own")
 	}
 	if b, _ := os.ReadFile(late); string(b) != "late\n" {
 		t.Fatalf("file changed: %q", b)

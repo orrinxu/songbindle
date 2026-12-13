@@ -9,7 +9,7 @@ func TestArtCheckOnlyReadsKnownFolders(t *testing.T) {
 	base := t.TempDir()
 	lib := filepath.Join(base, "pc")
 	id3Mp3(t, filepath.Join(lib, "Art", "Al", "01.mp3"), "Art", "Song", "Al")
-	t.Setenv("LISTWRIGHT_CONFIG_DIR", filepath.Join(base, "cfg"))
+	t.Setenv("SONGBINDLE_CONFIG_DIR", filepath.Join(base, "cfg"))
 	a := New()
 	if _, err := a.ArtCheck(lib, true); err == nil {
 		t.Fatal("checked a folder that is not a library folder or storage")

@@ -7,9 +7,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/device"
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
-	"github.com/zanidnik-lgtm/listwright/internal/m3u"
+	"github.com/zanidnik-lgtm/songbindle/internal/device"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/m3u"
 )
 
 // Ticked turns a saved selection into a lookup by lower-cased library-relative path.
@@ -46,16 +46,16 @@ type UserDeleteResult struct {
 	Deleted        []string `json:"deleted"`
 	Bytes          int64    `json:"bytes"`
 	Failed         []string `json:"failed"`         // "path: why"
-	Forgotten      int      `json:"forgotten"`      // deleted files Listwright had copied: dropped from its record
+	Forgotten      int      `json:"forgotten"`      // deleted files Songbindle had copied: dropped from its record
 	RemovedFolders int      `json:"removedFolders"` // empty folders under the music folder
 	Playlists      []string `json:"playlists"`      // playlists on the player that listed a deleted track (not edited)
 }
 
 // DeleteFromPlayer deletes the audio files at rels (relative to the storage
 // root) because the person asked for it on the Library page. It may delete a
-// file Listwright did not copy: that is the one exception to the sync rule, it
+// file Songbindle did not copy: that is the one exception to the sync rule, it
 // goes through drive.DeleteMusicByUser, and sync never calls this. Folders left
-// empty under the music folder are removed, Listwright's record is updated, and
+// empty under the music folder are removed, Songbindle's record is updated, and
 // playlists that point at a deleted track are listed but not changed.
 func DeleteFromPlayer(root string, rels []string) (UserDeleteResult, error) {
 	res := UserDeleteResult{Deleted: []string{}, Failed: []string{}, Playlists: []string{}}

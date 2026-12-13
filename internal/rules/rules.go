@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/fold"
-	"github.com/zanidnik-lgtm/listwright/internal/library"
-	"github.com/zanidnik-lgtm/listwright/internal/m3u"
+	"github.com/zanidnik-lgtm/songbindle/internal/fold"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/m3u"
 )
 
 // Cond is one condition, e.g. {"field":"genre","op":"is","value":"Jazz"}.

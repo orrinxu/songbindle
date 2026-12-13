@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/zanidnik-lgtm/listwright/internal/device"
+	"github.com/zanidnik-lgtm/songbindle/internal/device"
 )
 
 type fakeHW struct{ r device.Reading }
@@ -12,7 +12,7 @@ type fakeHW struct{ r device.Reading }
 func (f fakeHW) Read(context.Context) (device.Reading, error) { return f.r, nil }
 
 func TestDeviceHardwareUsesTheInterfaceAndCaches(t *testing.T) {
-	t.Setenv("LISTWRIGHT_CONFIG_DIR", t.TempDir())
+	t.Setenv("SONGBINDLE_CONFIG_DIR", t.TempDir())
 	a := New()
 	a.Hardware = fakeHW{device.Reading{WPD: []device.WPDDevice{{ID: `\?\usb#vid_054c&pid_0b0f#1`, Name: "WALKMAN", Firmware: "1.02", PowerPercent: 80}}}}
 	st := a.DeviceHardware()

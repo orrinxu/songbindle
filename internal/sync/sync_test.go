@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
 )
 
 func put(t *testing.T, p, body string) {
@@ -234,14 +234,14 @@ func TestRunDoesNotOverwriteAFileThatAppearedAfterTheReview(t *testing.T) {
 	}
 }
 
-func TestDeletionIsOffByDefaultAndOnlyTouchesWhatListwrightCopied(t *testing.T) {
+func TestDeletionIsOffByDefaultAndOnlyTouchesWhatSongbindleCopied(t *testing.T) {
 	r := newRig(t)
 	put(t, filepath.Join(r.lib, "Gone", "Album", "1.mp3"), "g1")
 	put(t, filepath.Join(r.lib, "Gone", "Album", "2.mp3"), "g2")
 	put(t, filepath.Join(r.lib, "Kept", "1.mp3"), "k")
 	r.run(r.plan(Options{}))
 
-	// Things on the player that Listwright did not copy.
+	// Things on the player that Songbindle did not copy.
 	put(t, r.onPlayer("Gone/Album/mine.mp3"), "hand-made")
 	put(t, r.onPlayer("Hand/Placed.mp3"), "by hand")
 	put(t, filepath.Join(r.player, "DCIM", "photo.jpg"), "photo")

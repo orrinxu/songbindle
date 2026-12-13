@@ -11,20 +11,49 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/m3u"
-	"github.com/zanidnik-lgtm/listwright/internal/rules"
+	"github.com/zanidnik-lgtm/songbindle/internal/m3u"
+	"github.com/zanidnik-lgtm/songbindle/internal/rules"
 )
 
 // Store is a config folder.
 type Store struct{ Dir string }
 
-// Default is os.UserConfigDir()/Listwright.
+// legacyDir is the config folder's name up to v0.1.1.
+const legacyDir = "Listwright"
+
+// Default is os.UserConfigDir()/Songbindle. The first time, it starts as a copy
+// of the folder an older version used; that folder is left as it is. If the copy
+// fails, the older folder stays in use and the next start tries again.
 func Default() (Store, error) {
 	d, err := os.UserConfigDir()
 	if err != nil {
 		return Store{}, err
 	}
-	return Store{Dir: filepath.Join(d, "Listwright")}, nil
+	dir, old := filepath.Join(d, "Songbindle"), filepath.Join(d, legacyDir)
+	if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {
+		return Store{Dir: dir}, nil
+	}
+	if fi, err := os.Stat(old); err != nil || !fi.IsDir() {
+		return Store{Dir: dir}, nil
+	}
+	if err := copyDir(old, dir); err != nil {
+		return Store{Dir: old}, nil
+	}
+	return Store{Dir: dir}, nil
+}
+
+// copyDir copies from to a new folder to, which appears only once it is complete.
+func copyDir(from, to string) error {
+	tmp, err := os.MkdirTemp(filepath.Dir(to), "Songbindle-copy-")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(tmp) // nothing left to remove after the rename
+	full := filepath.Join(tmp, "c")
+	if err := os.CopyFS(full, os.DirFS(from)); err != nil {
+		return err
+	}
+	return os.Rename(full, to)
 }
 
 // RulesPath is where rules.json lives.

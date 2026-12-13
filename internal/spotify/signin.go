@@ -78,11 +78,11 @@ func (c *Client) SignIn(ctx context.Context, open func(url string)) (string, err
 		w.Header().Set("Referrer-Policy", "no-referrer")
 		if r.Method != http.MethodGet || subtle.ConstantTimeCompare([]byte(q.Get("state")), []byte(state)) != 1 {
 			w.WriteHeader(http.StatusBadRequest) // not the sign-in that is waiting: keep waiting
-			io.WriteString(w, page("This is not the sign-in Listwright is waiting for."))
+			io.WriteString(w, page("This is not the sign-in Songbindle is waiting for."))
 			return
 		}
 		a := answer{code: q.Get("code")}
-		text := "Spotify sent you back to Listwright. You can close this tab."
+		text := "Spotify sent you back to Songbindle. You can close this tab."
 		if a.code == "" {
 			a.err = ErrDenied
 			text = "The sign-in was not approved. You can close this tab."
@@ -140,8 +140,8 @@ func (c *Client) SignIn(ctx context.Context, open func(url string)) (string, err
 }
 
 func page(text string) string {
-	return `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Listwright</title>` +
-		`<body style="font:17px/1.5 system-ui,sans-serif;margin:15vh auto;max-width:32em;padding:0 1em"><h1 style="font-size:1.4em">Listwright</h1><p>` + text + `</p></body></html>`
+	return `<!DOCTYPE html><html lang="en"><meta charset="utf-8"><title>Songbindle</title>` +
+		`<body style="font:17px/1.5 system-ui,sans-serif;margin:15vh auto;max-width:32em;padding:0 1em"><h1 style="font-size:1.4em">Songbindle</h1><p>` + text + `</p></body></html>`
 }
 
 // renew gets a new access token from the refresh token.

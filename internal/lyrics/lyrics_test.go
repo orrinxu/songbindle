@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/lookup"
+	"github.com/zanidnik-lgtm/songbindle/internal/lookup"
 )
 
 type fake struct {

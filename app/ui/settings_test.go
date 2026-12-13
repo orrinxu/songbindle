@@ -22,9 +22,9 @@ func TestTestLastFMKeyUsesTheTypedKeyAndTheFakeServer(t *testing.T) {
 		w.Write([]byte(`{"artist":{"name":"Radiohead"}}`))
 	}))
 	defer srv.Close()
-	t.Setenv("LISTWRIGHT_CONFIG_DIR", filepath.Join(t.TempDir(), "cfg"))
-	t.Setenv("LISTWRIGHT_LASTFM_URL", srv.URL+"/")
-	t.Setenv("LISTWRIGHT_CACHE_DIR", t.TempDir())
+	t.Setenv("SONGBINDLE_CONFIG_DIR", filepath.Join(t.TempDir(), "cfg"))
+	t.Setenv("SONGBINDLE_LASTFM_URL", srv.URL+"/")
+	t.Setenv("SONGBINDLE_CACHE_DIR", t.TempDir())
 	a := New()
 
 	if r := a.TestLastFMKey("  goodkey "); !r.OK || atomic.LoadInt32(&hits) != 1 {
@@ -42,7 +42,7 @@ func TestTestLastFMKeyUsesTheTypedKeyAndTheFakeServer(t *testing.T) {
 }
 
 func TestSaveSettingsWritesWizardFields(t *testing.T) {
-	t.Setenv("LISTWRIGHT_CONFIG_DIR", filepath.Join(t.TempDir(), "cfg"))
+	t.Setenv("SONGBINDLE_CONFIG_DIR", filepath.Join(t.TempDir(), "cfg"))
 	a := New()
 	sv, err := a.Settings()
 	if err != nil || sv.Onboarded || !sv.SyncArt || sv.SyncRemove {

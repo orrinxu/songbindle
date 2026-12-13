@@ -1,4 +1,4 @@
-// Package lookup is the one place Listwright asks a public web service a
+// Package lookup is the one place Songbindle asks a public web service a
 // question: lyrics from LRCLIB, releases from MusicBrainz, pictures from the
 // Cover Art Archive. It paces requests, sends the User-Agent those services
 // ask for, and keeps every answer on disk (an answer of "not found" too), so a
@@ -22,10 +22,10 @@ import (
 
 // Repo is where the project lives; it is part of the User-Agent so the
 // services can reach the maintainers instead of blocking an unknown client.
-const Repo = "https://github.com/zanidnik-lgtm/listwright"
+const Repo = "https://github.com/zanidnik-lgtm/songbindle"
 
-// UserAgent is "Listwright/<version> (<repo>)": no personal data.
-func UserAgent(version string) string { return "Listwright/" + version + " (" + Repo + ")" }
+// UserAgent is "Songbindle/<version> (<repo>)": no personal data.
+func UserAgent(version string) string { return "Songbindle/" + version + " (" + Repo + ")" }
 
 var (
 	// ErrOffline is a request that could not be made: no internet, or the service is down.
@@ -60,16 +60,16 @@ type Fetcher struct {
 	CacheHits int
 }
 
-// DefaultCacheDir is where answers are kept: LISTWRIGHT_CACHE_DIR if set (for
-// tests and demos), else <user cache dir>/Listwright/online.
+// DefaultCacheDir is where answers are kept: SONGBINDLE_CACHE_DIR if set (for
+// tests and demos), else <user cache dir>/Songbindle/online.
 func DefaultCacheDir() string {
-	if d := os.Getenv("LISTWRIGHT_CACHE_DIR"); d != "" {
+	if d := os.Getenv("SONGBINDLE_CACHE_DIR"); d != "" {
 		return d
 	}
 	if d, err := os.UserCacheDir(); err == nil {
-		return filepath.Join(d, "Listwright", "online")
+		return filepath.Join(d, "Songbindle", "online")
 	}
-	return filepath.Join(os.TempDir(), "Listwright", "online")
+	return filepath.Join(os.TempDir(), "Songbindle", "online")
 }
 
 func (f *Fetcher) interval() time.Duration {

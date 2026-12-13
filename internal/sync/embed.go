@@ -8,16 +8,16 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/artembed"
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/artembed"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
 )
 
 // Cover art on the A55 (user-reported, not from Sony): the player ignores
 // cover.jpg and folder.jpg and shows only art EMBEDDED in the audio file, and
 // only baseline JPEG or non-interlaced PNG. So when a track is copied, and its
-// own art is missing or progressive, Listwright embeds a baseline JPEG made from
+// own art is missing or progressive, Songbindle embeds a baseline JPEG made from
 // the album's cover file into the COPY. The PC file is only read. A file that
-// Listwright did not copy is never opened for writing.
+// Songbindle did not copy is never opened for writing.
 
 // MaxCoverSide is the longest side of an embedded cover.
 const MaxCoverSide = 600
@@ -96,11 +96,11 @@ func wantsArt(file string) (need bool, reason string) {
 	return artembed.NeedsArt(info), ""
 }
 
-// EmbedCopies embeds covers into tracks Listwright already copied: it is for the
+// EmbedCopies embeds covers into tracks Songbindle already copied: it is for the
 // cover that "fetch missing cover art" downloaded onto the player after a sync.
 // It touches only audio files listed in the manifest's music list, in the folders
 // dirs (relative to the root, forward slashes), whose folder holds a cover that
-// Listwright itself fetched. Each file is rewritten through a temporary name,
+// Songbindle itself fetched. Each file is rewritten through a temporary name,
 // verified, and renamed over the copy.
 func EmbedCopies(ctx context.Context, root string, dirs []string) (embedded int, notes []EmbedNote, err error) {
 	d, err := drive.Open(root)
@@ -137,7 +137,7 @@ func EmbedCopies(ctx context.Context, root string, dirs []string) (embedded int,
 		}
 		full := filepath.Join(root, filepath.FromSlash(e.Path))
 		if fi, serr := os.Stat(full); serr != nil || fi.Size() != e.OnPlayerSize() {
-			note(e.Path, "the file changed on the player since Listwright copied it: left alone")
+			note(e.Path, "the file changed on the player since Songbindle copied it: left alone")
 			continue
 		}
 		need, why := wantsArt(full)

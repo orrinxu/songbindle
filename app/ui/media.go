@@ -4,9 +4,9 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/library"
-	"github.com/zanidnik-lgtm/listwright/internal/plan"
-	"github.com/zanidnik-lgtm/listwright/internal/rules"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/plan"
+	"github.com/zanidnik-lgtm/songbindle/internal/rules"
 )
 
 // allowedRoots are the folders preview audio may be read from: the storages

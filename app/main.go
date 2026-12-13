@@ -1,5 +1,5 @@
-// Command app is the Listwright desktop window (Wails). The same internal/
-// packages back the command-line tool in cmd/listwright.
+// Command app is the Songbindle desktop window (Wails). The same internal/
+// packages back the command-line tool in cmd/songbindle.
 package main
 
 import (
@@ -13,7 +13,7 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/windows"
 	wr "github.com/wailsapp/wails/v2/pkg/runtime"
 
-	"github.com/zanidnik-lgtm/listwright/app/ui"
+	"github.com/zanidnik-lgtm/songbindle/app/ui"
 )
 
 //go:embed all:frontend
@@ -38,7 +38,7 @@ func main() {
 		}
 	}
 	err := wails.Run(&options.App{
-		Title:       "Listwright",
+		Title:       "Songbindle",
 		Width:       1180,
 		Height:      780,
 		MinWidth:    980,

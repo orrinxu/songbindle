@@ -1,6 +1,6 @@
 'use strict';
 // The player drawing from mockups/index.html: an A50-series body and an outlined
-// "no player" state. Listwright is A55-only for now; to add a device, give it an
+// "no player" state. Songbindle is A55-only for now; to add a device, give it an
 // entry in PLAYERS (and in internal/device/model.go) and a drawing. They are original line drawings: no
 // photo, logo or brand mark of Sony's. The model and colour that reach the
 // string are whitelisted below, and no text from the player is ever put in it.
@@ -48,7 +48,7 @@ function deviceMarkup(m, c, uid) {
   return s + '</svg>';
 }
 
-// The devices Listwright knows. Only the A50 series for now (the three share
+// The devices Songbindle knows. Only the A50 series for now (the three share
 // one body); the backend's table is internal/device/model.go.
 const PLAYERS = { a55: { body: 'a55', name: 'NW-A55' } };
 

@@ -6,10 +6,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/coverart"
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
-	"github.com/zanidnik-lgtm/listwright/internal/lookup"
-	"github.com/zanidnik-lgtm/listwright/internal/lyrics"
+	"github.com/zanidnik-lgtm/songbindle/internal/coverart"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/lookup"
+	"github.com/zanidnik-lgtm/songbindle/internal/lyrics"
 )
 
 // Clients are the online services a run may ask. A nil one is not used.
@@ -153,7 +153,7 @@ func (p *Plan) Run(ctx context.Context, c Clients, report func(Progress)) (res R
 				werr := d.WriteFetched(rel, lrcBytes(r.Text), KindLyrics, lyrics.Source)
 				switch {
 				case errors.Is(werr, drive.ErrNotOurs):
-					e.Status, e.Detail = "skipped", "a .lrc file is already there (not Listwright's): left alone"
+					e.Status, e.Detail = "skipped", "a .lrc file is already there (not Songbindle's): left alone"
 					res.LyricsSkipped++
 				case werr != nil:
 					e.Status, e.Detail = "skipped", "could not write: "+werr.Error()
@@ -227,7 +227,7 @@ func (p *Plan) runCover(ctx context.Context, c Clients, d *drive.Drive, res *Res
 			}
 			switch werr := d.WriteFetched(rel, r.JPEG, KindCover, coverart.Source); {
 			case errors.Is(werr, drive.ErrNotOurs):
-				e.Status, e.Detail = "skipped", "a cover.jpg is already there (not Listwright's): left alone"
+				e.Status, e.Detail = "skipped", "a cover.jpg is already there (not Songbindle's): left alone"
 				res.ArtSkipped++
 			case werr != nil:
 				e.Status, e.Detail = "skipped", "could not write: "+werr.Error()

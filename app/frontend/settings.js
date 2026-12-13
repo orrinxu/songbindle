@@ -96,14 +96,14 @@ async function viewSettings(main, live) {
     h('div', { class: 'col', style: 'gap:22px;max-width:640px' }, libCard,
       h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
         h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Player drawing'),
-        h('div', { class: 'note', style: 'margin:0' }, detected + ' Listwright works with the Sony NW-A50 series (A55, A56, A57) only; the name is a guess from the volume label and small files at the root of the drive, not checked on a real player.'),
+        h('div', { class: 'note', style: 'margin:0' }, detected + ' Songbindle works with the Sony NW-A50 series (A55, A56, A57) only; the name is a guess from the volume label and small files at the root of the drive, not checked on a real player.'),
         h('div', { class: 'field' }, h('span', { class: 'label' }, 'Colour'), swatches)),
       onlineCard,
       syncCard,
       setupCard,
       h('div', { class: 'card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
         h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Last.fm'),
-        h('div', { class: 'note', style: 'margin:0' }, 'The From your taste screen uses this, only if you choose the Last.fm engine, and so does sending plays (below). Make a key at last.fm/api and paste it here. Listwright ships none. Scrobble upload works with a free Last.fm account. Taste playlists use Last.fm’s similar-artists data, which Last.fm’s API terms (last.fm/api/tos) reserve for Pro subscribers. The key is stored in your Listwright settings folder on this computer, and only artist names are ever sent to Last.fm.'),
+        h('div', { class: 'note', style: 'margin:0' }, 'The From your taste screen uses this, only if you choose the Last.fm engine, and so does sending plays (below). Make a key at last.fm/api and paste it here. Songbindle ships none. Scrobble upload works with a free Last.fm account. Taste playlists use Last.fm’s similar-artists data, which Last.fm’s API terms (last.fm/api/tos) reserve for Pro subscribers. The key is stored in your Songbindle settings folder on this computer, and only artist names are ever sent to Last.fm.'),
         h('div', null, h('button', { class: 'btn', type: 'button', id: 'openfolder', onclick: async () => {
           try { await call('OpenSettingsFolder'); } catch (e) { status.textContent = ''; alert(msg(e)); }
         } }, 'Open folder')),

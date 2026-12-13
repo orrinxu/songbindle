@@ -4,11 +4,11 @@ import (
 	"errors"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/mods"
+	"github.com/zanidnik-lgtm/songbindle/internal/mods"
 )
 
 // ModsView is the Mods page: the catalog, with each mod's state on the connected
-// storages. Listwright only detects, describes, links and backs up here.
+// storages. Songbindle only detects, describes, links and backs up here.
 type ModsView struct {
 	Note     string        `json:"note"`
 	Device   string        `json:"device"`

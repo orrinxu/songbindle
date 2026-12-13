@@ -52,10 +52,10 @@ func TestScrobbleUploadAndArchiveThroughTheBindings(t *testing.T) {
 	var calls atomic.Int32
 	srv := fakeLastFM(t, &fail, &calls)
 	defer srv.Close()
-	t.Setenv("LISTWRIGHT_CONFIG_DIR", filepath.Join(base, "cfg"))
-	t.Setenv("LISTWRIGHT_DRIVE", player)
-	t.Setenv("LISTWRIGHT_LASTFM_URL", srv.URL+"/2.0/")
-	t.Setenv("LISTWRIGHT_LASTFM_AUTH_URL", srv.URL+"/auth/")
+	t.Setenv("SONGBINDLE_CONFIG_DIR", filepath.Join(base, "cfg"))
+	t.Setenv("SONGBINDLE_DRIVE", player)
+	t.Setenv("SONGBINDLE_LASTFM_URL", srv.URL+"/2.0/")
+	t.Setenv("SONGBINDLE_LASTFM_AUTH_URL", srv.URL+"/auth/")
 	a := New()
 	var opened string
 	a.OpenURL = func(u string) { opened = u }

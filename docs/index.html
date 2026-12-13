@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Listwright — playlists, sync and library tools for the Sony NW-A55 Walkman</title>
-<meta name="description" content="Listwright is a free, open-source Windows app for the Sony NW-A55 Walkman: smart and manual playlists, music sync, a library manager, lyrics and covers, Language Study, Last.fm scrobble upload and a guide to the community mods. Tested on the NW-A55 only.">
+<title>Songbindle — playlists, sync and library tools for the Sony NW-A55 Walkman</title>
+<meta name="description" content="Songbindle is a free, open-source Windows app for the Sony NW-A55 Walkman: smart and manual playlists, music sync, a library manager, lyrics and covers, Language Study, Last.fm scrobble upload and a guide to the community mods. Tested on the NW-A55 only.">
 <meta name="theme-color" content="#14191b">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Listwright — smart playlists and sync for the Sony NW-A55">
+<meta property="og:title" content="Songbindle — smart playlists and sync for the Sony NW-A55">
 <meta property="og:description" content="A free, open-source Windows app that writes rule-based playlists, syncs your music and looks after the library on a Sony NW-A55. Tested on the NW-A55 only.">
-<meta property="og:url" content="https://zanidnik-lgtm.github.io/listwright/">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2314191b'/%3E%3Crect x='7' y='6' width='3.4' height='20' rx='1.7' fill='%23f5a524'/%3E%3Crect x='7' y='22.6' width='18' height='3.4' rx='1.7' fill='%23f5a524'/%3E%3Crect x='13.5' y='15.2' width='11.5' height='3.4' rx='1.7' fill='%23ece6da'/%3E%3Crect x='13.5' y='7.8' width='7' height='3.4' rx='1.7' fill='%23ece6da'/%3E%3C/svg%3E">
+<meta property="og:url" content="https://zanidnik-lgtm.github.io/songbindle/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%234fc79a'/%3E%3Cpath d='M38.5 36V12a2.5 2.5 0 0 1 4.6-1.3C47 17 57 22 52 36c-.6-8-5-11-8.5-13v13Z' fill='%2313231f'/%3E%3Cpath d='M36 33 24.5 22.5 22 33.5ZM40 34l11 1.5-5 9.5Z' fill='%23fff6e6' stroke='%23fff6e6' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cpath d='M39 33C28 28 12 34 10 44c-1.5 8 7 12 16 11 10-1 17-7 17-14 0-3-1-6-4-8Z' fill='%23fff6e6'/%3E%3Ccircle cx='26' cy='44' r='5' fill='%23c8452a'/%3E%3Ccircle cx='39.5' cy='34.5' r='4' fill='%23c8452a'/%3E%3C/svg%3E">
 <style>
   @font-face { font-family: "Sora"; font-weight: 300 600; font-display: swap; src: url(fonts/sora.woff2) format("woff2"); }
   @font-face { font-family: "Instrument Sans"; font-weight: 400 600; font-display: swap; src: url(fonts/instrument-sans.woff2) format("woff2"); }
@@ -280,22 +280,16 @@
 
 <header class="top">
   <div class="wrap">
-    <a class="brand" href="./" aria-label="Listwright home">
-      <svg viewBox="0 0 32 32" aria-hidden="true">
-        <rect width="32" height="32" rx="8" fill="#222b2f"/>
-        <rect x="7" y="6" width="3.4" height="20" rx="1.7" fill="#f5a524"/>
-        <rect x="7" y="22.6" width="18" height="3.4" rx="1.7" fill="#f5a524"/>
-        <rect x="13.5" y="15.2" width="11.5" height="3.4" rx="1.7" fill="#ece6da"/>
-        <rect x="13.5" y="7.8" width="7" height="3.4" rx="1.7" fill="#ece6da"/>
-      </svg>
-      Listwright
+    <a class="brand" href="./" aria-label="Songbindle home">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#4fc79a"/><path d="M38.5 36V12a2.5 2.5 0 0 1 4.6-1.3C47 17 57 22 52 36c-.6-8-5-11-8.5-13v13Z" fill="#13231f"/><path d="M36 33 24.5 22.5 22 33.5ZM40 34l11 1.5-5 9.5Z" fill="#fff6e6" stroke="#fff6e6" stroke-width="2.5" stroke-linejoin="round"/><path d="M39 33C28 28 12 34 10 44c-1.5 8 7 12 16 11 10-1 17-7 17-14 0-3-1-6-4-8Z" fill="#fff6e6"/><path d="M16.3 43a2.7 2.7 0 1 0 5.4 0 2.7 2.7 0 1 0-5.4 0M25.3 39a2.7 2.7 0 1 0 5.4 0 2.7 2.7 0 1 0-5.4 0M24.3 49a2.7 2.7 0 1 0 5.4 0 2.7 2.7 0 1 0-5.4 0M33.3 45a2.7 2.7 0 1 0 5.4 0 2.7 2.7 0 1 0-5.4 0" fill="#c8452a"/><circle cx="39.5" cy="34.5" r="4" fill="#c8452a"/></svg>
+      Songbindle
     </a>
     <nav aria-label="Sections">
       <a href="#features">Features</a>
       <a href="#download">Download</a>
       <a class="src" href="#source">Build from source</a>
       <a href="#community">Community</a>
-      <a class="gh" href="https://github.com/zanidnik-lgtm/listwright">GitHub</a>
+      <a class="gh" href="https://github.com/zanidnik-lgtm/songbindle">GitHub</a>
     </nav>
   </div>
 </header>
@@ -306,21 +300,21 @@
       <div class="hero-grid">
         <div>
           <h1 id="hero-title">Playlists your <span class="nb">NW-A55</span> can't make on its own.</h1>
-          <p class="lead">The Sony NW-A55 can add tracks to a playlist one at a time, but it has no rule-based playlists. <strong>Listwright</strong> makes them on your computer: “all jazz from the 60s”, “recently added”, <span class="nb">“hi-res only”</span>. It also syncs your music, fills in lyrics and covers, and keeps track of what it put on the player. Free and open source (MIT), for Windows.</p>
+          <p class="lead">The Sony NW-A55 can add tracks to a playlist one at a time, but it has no rule-based playlists. <strong>Songbindle</strong> makes them on your computer: “all jazz from the 60s”, “recently added”, <span class="nb">“hi-res only”</span>. It also syncs your music, fills in lyrics and covers, and keeps track of what it put on the player. Free and open source (MIT), for Windows.</p>
           <div class="cta">
-            <a class="btn primary" href="https://github.com/zanidnik-lgtm/listwright/releases/latest">
+            <a class="btn primary" href="https://github.com/zanidnik-lgtm/songbindle/releases/latest">
               <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-4-4m4 4 4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
               Download for Windows
             </a>
             <a class="btn" href="#source">Build from source</a>
           </div>
-          <p class="tested"><strong>Tested on the <span class="nb">NW-A55</span> only.</strong> Other <span class="nb">NW-A50-series</span> models (A56, A57) share its firmware but are untested. <a href="https://github.com/zanidnik-lgtm/listwright/issues">Reports welcome</a>.</p>
+          <p class="tested"><strong>Tested on the <span class="nb">NW-A55</span> only.</strong> Other <span class="nb">NW-A50-series</span> models (A56, A57) share its firmware but are untested. <a href="https://github.com/zanidnik-lgtm/songbindle/issues">Reports welcome</a>.</p>
         </div>
 
         <div class="deck" role="group" aria-label="Illustration: a smart playlist rule shown on a hi-fi style display">
           <div class="deck-head" aria-hidden="true">
             <span>Smart playlist</span>
-            <span class="pwr"><i></i>Listwright</span>
+            <span class="pwr"><i></i>Songbindle</span>
           </div>
           <div class="vfd" id="vfd" aria-live="polite">
             <div class="name" id="vfd-name">Jazz from the 60s</div>
@@ -345,8 +339,8 @@
       </div>
 
       <figure class="window">
-        <div class="titlebar" aria-hidden="true"><span>Listwright</span><span class="wb"><i class="min"></i><i class="max"></i><i class="cls"></i></span></div>
-        <a href="img/library-manager.webp"><img src="img/library-manager.webp" width="2160" height="1115" alt="The Listwright window on its Library manager screen: a list of screens on the left, artist and album lists with tick boxes at the top, a table of tracks with title, artist, album, year, format and size, and a panel showing the selected track's cover and tags. The library is invented demo music."></a>
+        <div class="titlebar" aria-hidden="true"><span>Songbindle</span><span class="wb"><i class="min"></i><i class="max"></i><i class="cls"></i></span></div>
+        <a href="img/library-manager.webp"><img src="img/library-manager.webp" width="2160" height="1115" alt="The Songbindle window on its Library manager screen: a list of screens on the left, artist and album lists with tick boxes at the top, a table of tracks with title, artist, album, year, format and size, and a panel showing the selected track's cover and tags. The library is invented demo music."></a>
         <figcaption>The real app, with an invented demo library. Library manager: tick artists, albums or single tracks to send them to the player.</figcaption>
       </figure>
     </div>
@@ -355,7 +349,7 @@
   <section class="section" id="features" aria-labelledby="features-title">
     <div class="wrap">
       <h2 id="features-title">Everything the player can't do on its own</h2>
-      <p class="sub">A desktop window, and a command-line tool, for the jobs the A55 leaves to you. Nothing is written to the player without a review screen first.</p>
+      <p class="sub">A desktop window, and a command-line tool, for the jobs the A55 leaves to you. Nothing is written to the player until you press the button for it, and music sync always shows you a review first.</p>
 
       <div class="side">
         <div>
@@ -392,7 +386,7 @@
             <li><i style="background:var(--amber)"></i><span>New<em>Fern Room, Humid, Late Set and 14 more</em></span><span class="n">17</span></li>
             <li><i style="background:#e9d8b4"></i><span>Changed<em>tags or file updated on the PC</em></span><span class="n">2</span></li>
             <li><i style="background:#5d6a6e"></i><span>Already there</span><span class="n">214</span></li>
-            <li><i style="background:transparent;box-shadow:inset 0 0 0 1px #7f8a86"></i><span>Left alone<em>not copied by Listwright, never touched</em></span><span class="n">3</span></li>
+            <li><i style="background:transparent;box-shadow:inset 0 0 0 1px #7f8a86"></i><span>Left alone<em>not copied by Songbindle, never touched</em></span><span class="n">3</span></li>
           </ul>
           <div class="cap" aria-hidden="true"><span style="width:58%;background:#5d6a6e"></span><span style="width:4%;background:var(--amber)"></span></div>
           <div class="cap-l"><span>350 MB to copy</span><span>9.6 GB free after</span></div>
@@ -407,7 +401,7 @@
           <ul class="feats bonus">
             <li><b>Language Study</b><span>Send a track, album or artist to the player's <code>LEARNING/</code> folder through the same review as sync.</span></li>
             <li><b>Last.fm scrobble upload</b><span>If you run the scrobbler mod, send the plays in its <code>.scrobbler.log</code> to Last.fm with your own API account, then archive the log.</span></li>
-            <li><b>Mods page</b><span>One card per community mod (wampy, the scrobbler, Walkman One): what it does, its drawbacks, and whether it's detected. Links and settings backup only; Listwright never downloads or runs an installer.</span></li>
+            <li><b>Mods page</b><span>One card per community mod (wampy, the scrobbler, Walkman One): what it does, its drawbacks, and whether it's detected. Links and settings backup only; Songbindle never downloads or runs an installer.</span></li>
           </ul>
         </div>
       </div>
@@ -420,9 +414,9 @@
       <p class="sub">The spec sheet that matters when software writes to your player.</p>
       <dl class="spec">
         <div><dt>Firmware</dt><dd>Never touches the player's firmware or database.</dd></div>
-        <div><dt>Your files</dt><dd>Never overwrites a playlist or file it did not write; everything it writes is recorded in <code>.listwright.json</code>.</dd></div>
+        <div><dt>Your files</dt><dd>Never overwrites a playlist or file it did not write; everything it writes is recorded in <code>.songbindle.json</code>.</dd></div>
         <div><dt>Online services</dt><dd>Every online service is off until you switch it on, and each says exactly what it sends.</dd></div>
-        <div><dt>AI and keys</dt><dd>No AI model anywhere, and Listwright ships no API keys (Last.fm uses a key of your own: see <a href="#lastfm">Last.fm</a> below).</dd></div>
+        <div><dt>AI and keys</dt><dd>No AI model anywhere, and Songbindle ships no API keys (Last.fm uses a key of your own: see <a href="#lastfm">Last.fm</a> below).</dd></div>
       </dl>
     </div>
   </section>
@@ -430,24 +424,24 @@
   <section class="section" id="lastfm" aria-labelledby="lastfm-title">
     <div class="wrap">
       <h2 id="lastfm-title">Last.fm, with your own key</h2>
-      <p class="sub">Listwright ships no Last.fm key. Nothing is sent to Last.fm until you add a key of your own and use one of the two features below.</p>
+      <p class="sub">Songbindle ships no Last.fm key. Nothing is sent to Last.fm until you add a key of your own and use one of the two features below.</p>
       <div class="lf">
         <div>
-          <h3 class="lf-h">What Listwright does with it</h3>
+          <h3 class="lf-h">What Songbindle does with it</h3>
           <ul class="feats">
             <li><b>Send your plays (scrobbling)</b><span>If the scrobbler mod has written a <code>.scrobbler.log</code> at the root of the player, the Device page offers to send its plays to Last.fm. Only plays marked as listened are sent, in batches of 50; skipped and unreadable lines are reported, not sent. Once every batch is accepted, you can archive the log on the player: after a confirmation it is renamed to <code>.scrobbler-&lt;date&gt;.log</code>.</span></li>
             <li><b>Similar artists for From your taste</b><span>The Last.fm engine expands your seed artists with Last.fm's similar artists and keeps the ones you already own. Only artist names are sent: never titles, file paths or your playlists. Answers are cached on your PC, and the offline engine works without Last.fm at all.</span></li>
           </ul>
-          <p class="lf-note">Your key, the shared secret and the sign-in session are stored only in <code>settings.json</code>, in Listwright's settings folder on your PC. The secret and session are never shown in the window again.</p>
+          <p class="lf-note">Your key, the shared secret and the sign-in session are stored only in <code>settings.json</code>, in Songbindle's settings folder on your PC. The secret and session are never shown in the window again.</p>
         </div>
         <div>
           <h3 class="lf-h">Get an API key</h3>
           <ol class="steps">
             <li>Sign in to Last.fm, or create an account.</li>
             <li>Open <a href="https://www.last.fm/api/account/create">last.fm/api/account/create</a>.</li>
-            <li>Application name: <code>Listwright</code>. Description: anything, for example “playlists for my own music”. Leave the callback URL and the homepage empty.</li>
-            <li>Copy the <b>API key</b> into Listwright's Settings, or into the setup wizard, whose <i>Test key</i> makes one request to Last.fm, and only when you press it.</li>
-            <li>To send plays as well, paste the <b>shared secret</b> next to the key and press <i>Connect Last.fm</i>. Approve Listwright on the Last.fm page that opens in your browser, then press <i>I’ve approved it</i>. Listwright never asks for your Last.fm password.</li>
+            <li>Application name: <code>Songbindle</code>. Description: anything, for example “playlists for my own music”. Leave the callback URL and the homepage empty.</li>
+            <li>Copy the <b>API key</b> into Songbindle's Settings, or into the setup wizard, whose <i>Test key</i> makes one request to Last.fm, and only when you press it.</li>
+            <li>To send plays as well, paste the <b>shared secret</b> next to the key and press <i>Connect Last.fm</i>. Approve Songbindle on the Last.fm page that opens in your browser, then press <i>I’ve approved it</i>. Songbindle never asks for your Last.fm password.</li>
           </ol>
           <p class="lf-terms"><strong>Scrobble upload works with a free Last.fm account.</strong> Taste playlists use Last.fm's similar-artists data, which Last.fm's <a href="https://www.last.fm/api/tos">API terms</a> reserve for Pro subscribers. As of 11 December 2026 the terms also limit the API to small, non-commercial, personal projects.</p>
         </div>
@@ -459,17 +453,17 @@
     <div class="wrap dl">
       <div class="dl-main">
         <h2 id="download-title">Download</h2>
-        <p class="sub" style="margin-bottom:28px">Version 0.1.1 for Windows 10 and 11, 64-bit. One .exe, no installer.</p>
-        <a class="btn primary" href="https://github.com/zanidnik-lgtm/listwright/releases/latest">
+        <p class="sub" style="margin-bottom:28px">Version 0.1.2 for Windows 10 and 11, 64-bit. One .exe, no installer.</p>
+        <a class="btn primary" href="https://github.com/zanidnik-lgtm/songbindle/releases/latest">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-4-4m4 4 4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Download Listwright 0.1.1
+          Download Songbindle 0.1.2
         </a>
-        <p class="meta">The download comes from the project's <a href="https://github.com/zanidnik-lgtm/listwright/releases/latest">releases page on GitHub</a>.</p>
+        <p class="meta">The download comes from the project's <a href="https://github.com/zanidnik-lgtm/songbindle/releases/latest">releases page on GitHub</a>.</p>
       </div>
       <div class="notes">
         <div class="note"><p><strong>The .exe is not code-signed,</strong> so Windows SmartScreen will warn the first time you run it. Choose <strong>More info</strong>, then <strong>Run anyway</strong>. If you would rather not, build it yourself from the source below.</p></div>
-        <div class="note"><p><strong>Early release.</strong> Listwright works on the player's storage as a plain USB drive. Its playlist format was checked on a real <span class="nb">NW-A55</span> with the built-in <strong>format probe</strong> on <span class="nb">11 December 2026</span>. If you own another A50-series model, running the probe and reporting what you see is the most useful thing you can contribute.</p></div>
-        <div class="note"><p><strong>Tested on the <span class="nb">NW-A55</span> only.</strong> Other <span class="nb">NW-A50-series</span> models (A56, A57) share its firmware but are untested. <a href="https://github.com/zanidnik-lgtm/listwright/issues">Reports welcome</a>.</p></div>
+        <div class="note"><p><strong>Early release.</strong> Songbindle works on the player's storage as a plain USB drive. Its playlist format was checked on a real <span class="nb">NW-A55</span> with the built-in <strong>format probe</strong> on <span class="nb">11 December 2026</span>. If you own another A50-series model, running the probe and reporting what you see is the most useful thing you can contribute.</p></div>
+        <div class="note"><p><strong>Tested on the <span class="nb">NW-A55</span> only.</strong> Other <span class="nb">NW-A50-series</span> models (A56, A57) share its firmware but are untested. <a href="https://github.com/zanidnik-lgtm/songbindle/issues">Reports welcome</a>.</p></div>
       </div>
     </div>
   </section>
@@ -478,34 +472,34 @@
     <div class="wrap">
       <h2 id="source-title">Build from source</h2>
       <p class="sub">Needs Go 1.22 or later. The desktop window also needs the <a href="https://github.com/wailsapp/wails">Wails v2</a> CLI.</p>
-<pre>git clone https://github.com/zanidnik-lgtm/listwright.git
-cd listwright
+<pre>git clone https://github.com/zanidnik-lgtm/songbindle.git
+cd songbindle
 go test ./...
-go build -o listwright.exe ./cmd/listwright   <span class="c"># command-line tool</span>
-cd app &amp;&amp; wails build                         <span class="c"># desktop window: app/build/bin/Listwright.exe</span></pre>
-      <p class="small">The command-line tool: <code>listwright scan E:\</code>, <code>probe</code>, <code>build E:\ rules.json</code>, <code>clean</code>; add <code>--dry-run</code> to see what it would do. See the <a href="https://github.com/zanidnik-lgtm/listwright#readme">README</a> for the details.</p>
+go build -o songbindle.exe ./cmd/songbindle   <span class="c"># command-line tool</span>
+cd app &amp;&amp; wails build                         <span class="c"># desktop window: app/build/bin/Songbindle.exe</span></pre>
+      <p class="small">The command-line tool: <code>songbindle scan E:\</code>, <code>probe</code>, <code>build E:\ rules.json</code>, <code>clean</code>; add <code>--dry-run</code> to see what it would do. See the <a href="https://github.com/zanidnik-lgtm/songbindle#readme">README</a> for the details.</p>
     </div>
   </section>
 
   <section class="section" id="community" aria-labelledby="community-title">
     <div class="wrap">
       <h2 id="community-title">Built alongside the A55 community</h2>
-      <p class="sub">The NW-A55 has a small, generous scene of people who keep it alive years after release. Listwright links to and credits their work; it does not ship any of their code.</p>
+      <p class="sub">The NW-A55 has a small, generous scene of people who keep it alive years after release. Songbindle links to and credits their work; it does not ship any of their code.</p>
       <ul class="credits">
         <li><b><a href="https://github.com/unknown321/wampy">wampy</a> by unknown321</b>A mod for the A50 series that adds skinnable players (Winamp, cassette and reel-to-reel skins) and extra audio features on top of the stock firmware.</li>
-        <li><b><a href="https://github.com/unknown321/scrobbler">scrobbler</a> by unknown321</b>Writes the <code>.scrobbler.log</code> that Listwright's scrobble upload reads.</li>
+        <li><b><a href="https://github.com/unknown321/scrobbler">scrobbler</a> by unknown321</b>Writes the <code>.scrobbler.log</code> that Songbindle's scrobble upload reads.</li>
         <li><b><a href="https://www.mrwalkman.com">Walkman One</a> by MrWalkman</b>A firmware-level modification for the A30/A40/A50 series: alternative sound signatures and region change, with a way back to stock.</li>
         <li><b><a href="https://www.rockbox.org/wiki/SonyNWDestTool">scsitool</a> from the Rockbox project</b>The community's tool for talking to Sony NW players over USB.</li>
       </ul>
       <p class="love">Spread the love for the A55.</p>
-      <p class="small">Bug reports, probe results from real players and pull requests are welcome on <a href="https://github.com/zanidnik-lgtm/listwright/issues">GitHub</a>.</p>
+      <p class="small">Bug reports, probe results from real players and pull requests are welcome on <a href="https://github.com/zanidnik-lgtm/songbindle/issues">GitHub</a>.</p>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap">
-    <p>Listwright is free and open-source software under the MIT licence. <a href="https://github.com/zanidnik-lgtm/listwright">Source on GitHub</a>.</p>
+    <p>Songbindle is free and open-source software under the MIT licence. <a href="https://github.com/zanidnik-lgtm/songbindle">Source on GitHub</a>.</p>
     <p>Not affiliated with or endorsed by Sony. Walkman is a trademark of Sony Group Corporation.</p>
   </div>
 </footer>

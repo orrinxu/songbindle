@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
 )
 
 var now = time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)

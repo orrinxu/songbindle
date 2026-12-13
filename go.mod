@@ -1,4 +1,4 @@
-module github.com/zanidnik-lgtm/listwright
+module github.com/zanidnik-lgtm/songbindle
 
 go 1.27.3
 

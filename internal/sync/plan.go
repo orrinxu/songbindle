@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/artembed"
-	"github.com/zanidnik-lgtm/listwright/internal/device"
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/artembed"
+	"github.com/zanidnik-lgtm/songbindle/internal/device"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
 )
 
 // Action says what a sync would do with one file.
@@ -21,10 +21,10 @@ type Action string
 
 const (
 	New     Action = "new"     // not on the player: copy
-	Changed Action = "changed" // Listwright copied it before and the PC file differs: replace
+	Changed Action = "changed" // Songbindle copied it before and the PC file differs: replace
 	Present Action = "present" // already there and the same
-	Foreign Action = "foreign" // on the player at this path, not copied by Listwright, and different: left alone
-	Remove  Action = "remove"  // copied by Listwright, no longer on the PC: remove (only if asked)
+	Foreign Action = "foreign" // on the player at this path, not copied by Songbindle, and different: left alone
+	Remove  Action = "remove"  // copied by Songbindle, no longer on the PC: remove (only if asked)
 )
 
 // Reserve is kept free on top of what a sync needs (manifest, file system overhead).
@@ -53,16 +53,16 @@ func DefaultEnv() Env {
 // Options choose what the plan includes.
 type Options struct {
 	Art     bool     `json:"art"`     // copy cover.jpg, folder.jpg and *.png next to the tracks
-	Remove  bool     `json:"remove"`  // remove from the player what Listwright copied and is no longer on the PC
+	Remove  bool     `json:"remove"`  // remove from the player what Songbindle copied and is no longer on the PC
 	Exclude []string `json:"exclude"` // "Artist" or "Artist/Album" (first folders of the path): not copied
 	// Embed puts the album's cover inside each copy that has no usable art of its
 	// own (see internal/artembed). The PC original is never changed.
 	Embed bool `json:"embed"`
 	// Selective turns on "tick to send": only the tracks in Include are synced.
 	// Include holds library-relative paths (forward slashes, matched without case).
-	// A PC track that is not in Include is never copied, and one Listwright copied
+	// A PC track that is not in Include is never copied, and one Songbindle copied
 	// earlier is treated like a file gone from the PC: removed only when Remove is
-	// on, and only because the drive's record says Listwright wrote it. A cover is
+	// on, and only because the drive's record says Songbindle wrote it. A cover is
 	// kept for as long as some ticked track sits in its folder. Exclude still works
 	// on top of this. The window fills both fields from the saved selection.
 	Selective bool     `json:"-"`
@@ -117,13 +117,13 @@ type Plan struct {
 	Present int `json:"present"`
 	Foreign int `json:"foreign"`
 	Remove  int `json:"remove"` // files that will be removed (needs Options.Remove)
-	// What removing tracks also takes away: lyrics and covers Listwright fetched
+	// What removing tracks also takes away: lyrics and covers Songbindle fetched
 	// for them, and folders left empty. Counted from the same rules Run follows.
 	RemoveLyrics  int `json:"removeLyrics"`
 	RemoveCovers  int `json:"removeCovers"`
 	RemoveFolders int `json:"removeFolders"`
-	Removable     int `json:"removable"` // files that could be removed: copied by Listwright, gone from the PC
-	Orphaned      int `json:"orphaned"`  // copied by Listwright from a folder that is no longer a library: never removed
+	Removable     int `json:"removable"` // files that could be removed: copied by Songbindle, gone from the PC
+	Orphaned      int `json:"orphaned"`  // copied by Songbindle from a folder that is no longer a library: never removed
 	Excluded      int `json:"excluded"`  // new or changed files the person deselected
 	// With Options.Selective: PC tracks that are ticked, and PC tracks that are not.
 	Selected   int `json:"selected"`
@@ -253,7 +253,7 @@ func Build(sc *Scan, root string, o Options, env Env) (*Plan, error) {
 				p.Selected++
 			}
 		}
-		// An unticked file is not "wanted": if Listwright copied it before, it is
+		// An unticked file is not "wanted": if Songbindle copied it before, it is
 		// a removal candidate below, like a file that is gone from the PC.
 		if !unticked {
 			desired[lk(dest)] = true
@@ -339,7 +339,7 @@ func Build(sc *Scan, root string, o Options, env Env) (*Plan, error) {
 		p.Items = append(p.Items, it)
 	}
 
-	// What could be removed: files Listwright copied that no PC library holds any more.
+	// What could be removed: files Songbindle copied that no PC library holds any more.
 	libSet := map[string]bool{}
 	for _, l := range sc.Libs {
 		libSet[lk(filepath.Clean(l))] = true

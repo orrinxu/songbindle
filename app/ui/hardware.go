@@ -4,7 +4,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/device"
+	"github.com/zanidnik-lgtm/songbindle/internal/device"
 )
 
 const hardwareTimeout = 20 * time.Second

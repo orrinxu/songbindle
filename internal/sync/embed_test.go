@@ -10,8 +10,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/zanidnik-lgtm/listwright/internal/artembed"
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/artembed"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
 )
 
 // tinyFLAC is a FLAC the embedder accepts: STREAMINFO, then fake frame bytes.
@@ -118,7 +118,7 @@ func TestEmbedFailureFallsBackToAPlainCopy(t *testing.T) {
 	}
 }
 
-func TestEmbedCopiesOnlyTouchesCopiesListwrightMade(t *testing.T) {
+func TestEmbedCopiesOnlyTouchesCopiesSongbindleMade(t *testing.T) {
 	r := newRig(t)
 	put(t, filepath.Join(r.lib, "A", "B", "01.flac"), string(tinyFLAC()))
 	r.run(r.plan(Options{}))
@@ -140,7 +140,7 @@ func TestEmbedCopiesOnlyTouchesCopiesListwrightMade(t *testing.T) {
 		t.Fatal("the copy got no art")
 	}
 	if sum(t, own) != ownSum {
-		t.Fatal("a file Listwright did not copy was modified")
+		t.Fatal("a file Songbindle did not copy was modified")
 	}
 	if again := r.plan(Options{}); again.Changed != 0 {
 		t.Fatalf("an embedded copy reads as changed: %d", again.Changed)

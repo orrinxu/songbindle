@@ -6,8 +6,8 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/fold"
-	"github.com/zanidnik-lgtm/listwright/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/fold"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
 )
 
 // noise is what makes two releases of the same song differ in their title.

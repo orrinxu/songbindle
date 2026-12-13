@@ -9,7 +9,7 @@
 const extrasUI = { target: '', plan: null, showDone: false, onStatus: null, hooked: false, opts: { lyrics: true, cover: true } };
 
 const PRIVACY_TEXT = 'Only the artist, album and track names, and the length of the track when it can be read, are sent to LRCLIB (lyrics) and to MusicBrainz and the Cover Art Archive (cover art). ' +
-  'No audio, no file, no folder path and no account. Listwright identifies itself as “Listwright/version” with its project page. Answers, including “not found”, are kept on this computer for about 30 days.';
+  'No audio, no file, no folder path and no account. Songbindle identifies itself as “Songbindle/version” with its project page. Answers, including “not found”, are kept on this computer for about 30 days.';
 
 // extrasHook listens for progress events; the screen also polls ExtrasStatus, so a missed event cannot leave it stuck.
 function extrasHook() {

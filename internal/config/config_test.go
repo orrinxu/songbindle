@@ -5,8 +5,8 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/zanidnik-lgtm/listwright/internal/m3u"
-	"github.com/zanidnik-lgtm/listwright/internal/rules"
+	"github.com/zanidnik-lgtm/songbindle/internal/m3u"
+	"github.com/zanidnik-lgtm/songbindle/internal/rules"
 )
 
 func TestMissingFileIsEmpty(t *testing.T) {
@@ -17,7 +17,7 @@ func TestMissingFileIsEmpty(t *testing.T) {
 }
 
 func TestSaveLoadRoundTripAndCLIReadsIt(t *testing.T) {
-	s := Store{Dir: filepath.Join(t.TempDir(), "Listwright")}
+	s := Store{Dir: filepath.Join(t.TempDir(), "Songbindle")}
 	f := &rules.File{Playlists: []rules.Rule{{
 		Name: "Jazz", Match: "any", Sort: "year", Limit: 50,
 		Conds: []rules.Cond{{Field: "genre", Op: "is", Value: "Jazz"}},
@@ -63,5 +63,59 @@ func TestSetStyleKeepsRules(t *testing.T) {
 	f, _ := s.Load()
 	if f.Style == nil || *f.Style != st || f.Dir != "MUSIC/Playlists" || len(f.Playlists) != 1 {
 		t.Fatalf("after SetStyle: %+v", f)
+	}
+}
+
+// userConfig points os.UserConfigDir at a throwaway folder on every system.
+func userConfig(t *testing.T) string {
+	t.Helper()
+	home := t.TempDir()
+	t.Setenv("APPDATA", home)
+	t.Setenv("XDG_CONFIG_HOME", home)
+	t.Setenv("HOME", home)
+	d, err := os.UserConfigDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(d, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func TestDefaultStartsAsACopyOfTheOldFolder(t *testing.T) {
+	d := userConfig(t)
+	old := filepath.Join(d, legacyDir)
+	os.MkdirAll(old, 0o755)
+	os.WriteFile(filepath.Join(old, "settings.json"), []byte("one"), 0o644)
+	s, err := Default()
+	if err != nil || s.Dir != filepath.Join(d, "Songbindle") {
+		t.Fatalf("Default = %+v, %v", s, err)
+	}
+	if b, _ := os.ReadFile(filepath.Join(s.Dir, "settings.json")); string(b) != "one" {
+		t.Fatalf("settings not copied: %q", b)
+	}
+	if _, err := os.Stat(filepath.Join(old, "settings.json")); err != nil {
+		t.Fatal("the old folder was changed")
+	}
+	// Only once: later changes in the old folder never overwrite the new one.
+	os.WriteFile(filepath.Join(old, "settings.json"), []byte("two"), 0o644)
+	Default()
+	if b, _ := os.ReadFile(filepath.Join(s.Dir, "settings.json")); string(b) != "one" {
+		t.Fatalf("copied again: %q", b)
+	}
+	if left, _ := filepath.Glob(filepath.Join(d, "Songbindle-copy-*")); len(left) != 0 {
+		t.Fatalf("temporary folder left behind: %v", left)
+	}
+}
+
+func TestDefaultWithoutAnOldFolderCreatesNothing(t *testing.T) {
+	d := userConfig(t)
+	s, err := Default()
+	if err != nil || s.Dir != filepath.Join(d, "Songbindle") {
+		t.Fatalf("Default = %+v, %v", s, err)
+	}
+	if _, err := os.Stat(s.Dir); err == nil {
+		t.Fatal("folder created before anything was saved")
 	}
 }

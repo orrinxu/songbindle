@@ -122,7 +122,9 @@ async function viewTaste(main, live) {
         h('div', { class: 'meter', 'aria-label': pct + '% matched' }, h('i', { style: 'width:' + pct + '%' })),
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap;margin-top:8px' },
           st.missing.length ? h('button', { class: 'btn', type: 'button', onclick: async () => { await copyText(missingText(st.missing)); say('Copied ' + st.missing.length + ' missing tracks.'); } }, 'Copy list of missing tracks') : null,
-          s.link ? h('button', { class: 'btn', type: 'button', onclick: () => openExternal(s.link) }, 'Open in Spotify') : null));
+          s.link ? h('button', { class: 'btn', type: 'button', onclick: () => openExternal(s.link) }, 'Open in Spotify') : null,
+          // Spotify's rules: its playlist and track names are always shown with its full logo and a link back.
+          s.kind === 'spotify' ? h('span', { class: 'splogo', role: 'img', 'aria-label': 'Songs supplied by Spotify' }) : null));
     }) : [h('div', { class: 'empty', style: 'padding:20px' }, 'No seeds yet. Paste a tracklist or import a CSV.')]));
   }
 
@@ -136,7 +138,7 @@ async function viewTaste(main, live) {
       h('button', { class: 'btn', type: 'button', onclick: () => showScreen('settings') }, 'Open Settings'))));
     if (T.proposals && !T.proposals.length) body.push(h('div', { class: 'empty' }, 'Nothing could be built: none of the seed tracks or similar artists are in this storage’s library.'));
     (T.proposals || []).forEach((p, i) => body.push(proposalCard(p, i)));
-    if (T.proposals && T.proposals.length) body.push(h('div', { class: 'note', style: 'margin:0' }, 'Nothing is written until you press Write to player, or approve it on the write review screen. Only the ticked playlists are written, and a playlist Listwright did not make is never replaced.'));
+    if (T.proposals && T.proposals.length) body.push(h('div', { class: 'note', style: 'margin:0' }, 'Nothing is written until you press Write to player, or approve it on the write review screen. Only the ticked playlists are written, and a playlist Songbindle did not make is never replaced.'));
     const w = T.wrote && h('div', { class: T.wrote.bad ? 'err' : 'note', style: 'margin:0', id: 'twrote', role: T.wrote.bad ? 'alert' : 'status' }, T.wrote.text);
     sugBox.replaceChildren(...[head, w, ...body].filter(Boolean));
     writeNow.disabled = !T.picked.size || !T.proposals;
@@ -183,7 +185,7 @@ async function viewTaste(main, live) {
       if (r.written.length) parts.push('Written to the player: ' + quoted(r.written) + '.');
       if (r.replaced.length) parts.push('Replaced its earlier version: ' + quoted(r.replaced) + '.');
       if (r.same.length) parts.push('Already on the player: ' + quoted(r.same) + '.');
-      if (r.refused.length) parts.push('Not written: ' + quoted(r.refused) + '. The player already has a playlist with that name that Listwright did not make. Rename yours under Manual playlists.');
+      if (r.refused.length) parts.push('Not written: ' + quoted(r.refused) + '. The player already has a playlist with that name that Songbindle did not make. Rename yours under Manual playlists.');
       if (on) parts.push('Eject the player and let it rebuild its database.');
       if (on && !state.styleSet) parts.push('The playlist format is not verified yet: run the Format probe if the player does not show it.');
       T.wrote = { text: parts.join(' '), bad: r.refused.length > 0 };

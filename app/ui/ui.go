@@ -10,18 +10,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/config"
-	"github.com/zanidnik-lgtm/listwright/internal/device"
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
-	"github.com/zanidnik-lgtm/listwright/internal/library"
-	"github.com/zanidnik-lgtm/listwright/internal/media"
-	"github.com/zanidnik-lgtm/listwright/internal/plan"
-	"github.com/zanidnik-lgtm/listwright/internal/probe"
-	"github.com/zanidnik-lgtm/listwright/internal/rules"
+	"github.com/zanidnik-lgtm/songbindle/internal/config"
+	"github.com/zanidnik-lgtm/songbindle/internal/device"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/media"
+	"github.com/zanidnik-lgtm/songbindle/internal/plan"
+	"github.com/zanidnik-lgtm/songbindle/internal/probe"
+	"github.com/zanidnik-lgtm/songbindle/internal/rules"
 )
 
 // Version is shown in the window.
-const Version = "0.1.1"
+const Version = "0.1.2"
 
 // App is what the window can call. The methods are thin: the work is in
 // internal/. Everything that writes to a player goes through internal/drive,
@@ -75,12 +75,12 @@ func New() *App {
 	a := &App{libs: map[string]*scanned{}, pending: map[string]*plan.Plan{}}
 	a.media = media.New(a.allowedRoots)
 	a.Hardware = device.SystemHardware()
-	if dir := os.Getenv("LISTWRIGHT_CONFIG_DIR"); dir != "" { // for tests and demos
+	if dir := os.Getenv("SONGBINDLE_CONFIG_DIR"); dir != "" { // for tests and demos
 		a.cfg = config.Store{Dir: dir}
 	} else if s, err := config.Default(); err == nil {
 		a.cfg = s
 	} else {
-		a.cfg = config.Store{Dir: filepath.Join(os.TempDir(), "Listwright")}
+		a.cfg = config.Store{Dir: filepath.Join(os.TempDir(), "Songbindle")}
 	}
 	return a
 }
@@ -102,7 +102,7 @@ func (a *App) Info() Info {
 // Storages lists the connected players and any folder picked by hand.
 func (a *App) Storages() []device.Storage {
 	cands := device.Candidates()
-	if env := os.Getenv("LISTWRIGHT_DRIVE"); env != "" { // for tests and demos
+	if env := os.Getenv("SONGBINDLE_DRIVE"); env != "" { // for tests and demos
 		cands = append(cands, filepath.SplitList(env)...)
 	}
 	out := device.Detect(cands)

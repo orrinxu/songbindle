@@ -6,7 +6,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
 )
 
 func TestSendToLanguageStudyCopiesIntoLearningAndRecordsIt(t *testing.T) {
@@ -66,6 +66,6 @@ func TestLanguageStudyNeverReplacesAForeignFile(t *testing.T) {
 	}
 	p.Run(context.Background(), nil)
 	if b, _ := os.ReadFile(own); string(b) != "mine!!" {
-		t.Fatal("a file Listwright did not copy was replaced")
+		t.Fatal("a file Songbindle did not copy was replaced")
 	}
 }

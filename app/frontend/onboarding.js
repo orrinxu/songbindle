@@ -61,7 +61,7 @@ function obSwitch(id, on, label, onchange) {
 
 function obWelcome() {
   return [
-    h('p', { class: 'ob-lead' }, 'Listwright makes playlists for a Sony NW-A50-series player and copies your music to it. Five short steps set it up. You can skip any of them.'),
+    h('p', { class: 'ob-lead' }, 'Songbindle makes playlists for a Sony NW-A50-series player and copies your music to it. Five short steps set it up. You can skip any of them.'),
     h('div', { class: 'ob-two' },
       h('div', { class: 'card ob-box' }, h('span', { class: 'label' }, 'What it does'),
         h('ul', null, ['Smart playlists from rules, and manual playlists you arrange yourself',
@@ -93,15 +93,15 @@ function obPlayer() {
     s.root === state.root ? null : h('button', { class: 'btn', type: 'button', onclick: () => { chooseStorage(s.root); redo(); } }, 'Use this'))) :
     [h('div', { class: 'note', style: 'margin:0' }, 'No player found yet. Connect it over USB as a drive, then press Detect again, or pick its folder by hand.')];
   const probe = h('div', { class: 'card ob-box' }, h('span', { class: 'label' }, 'Format probe'),
-    h('div', { class: 'note', style: 'margin:0' }, 'The firmware’s accepted playlist spelling is not known until it is tested. Listwright writes ten test playlists and asks which ones play.'),
+    h('div', { class: 'note', style: 'margin:0' }, 'The firmware’s accepted playlist spelling is not known until it is tested. Songbindle writes ten test playlists and asks which ones play.'),
     h('div', { class: 'eng', style: 'grid-template-columns:1fr 1fr' },
       [[false, 'Later', 'Run it from Format probe in the sidebar.'], [true, 'Right after setup', 'The last step will offer it first.']].map(([v, t, s]) =>
         h('label', null, h('input', { type: 'radio', name: 'ob-probe', value: String(v), checked: W.probeNow === v, onchange: () => { W.probeNow = v; } }), h('span', null, h('b', null, t), h('small', null, s))))));
   return [
-    h('p', { class: 'ob-lead' }, 'Connect the player over USB as a drive. Listwright looks for a drive with a MUSIC folder.'),
+    h('p', { class: 'ob-lead' }, 'Connect the player over USB as a drive. Songbindle looks for a drive with a MUSIC folder.'),
     W.error ? h('div', { class: 'err', role: 'alert' }, W.error) : null,
     h('div', { class: 'card ob-box' }, rows, h('div', { style: 'display:flex;gap:8px;margin-top:8px' }, detect, pick)),
-    h('div', { class: 'note' }, 'Internal memory and microSD are handled separately: a playlist can only list tracks from its own storage, so Listwright builds each one on its own and never mixes them.'),
+    h('div', { class: 'note' }, 'Internal memory and microSD are handled separately: a playlist can only list tracks from its own storage, so Songbindle builds each one on its own and never mixes them.'),
     probe,
   ];
 }
@@ -127,7 +127,7 @@ function obLibrary() {
         pathIn, h('button', { class: 'btn', type: 'button', id: 'ob-libaddpath', onclick: run(() => { const v = pathIn.value.trim(); if (!v) throw 'Type a folder path first.'; return call('AddLibraryFolderPath', v); }) }, 'Add'))),
     h('div', { class: 'card ob-box' }, h('span', { class: 'label' }, 'Sync defaults'),
       h('label', { class: 'opt' }, h('input', { type: 'checkbox', id: 'ob-rem', checked: W.remove, onchange: e => { W.remove = e.target.checked; } }),
-        h('span', null, h('b', null, 'Remove from the player what is no longer on the PC'), h('small', null, 'Off is the safe choice. Only files Listwright itself copied are ever removed.'))),
+        h('span', null, h('b', null, 'Remove from the player what is no longer on the PC'), h('small', null, 'Off is the safe choice. Only files Songbindle itself copied are ever removed.'))),
       h('label', { class: 'opt' }, h('input', { type: 'checkbox', id: 'ob-art', checked: W.art, onchange: e => { W.art = e.target.checked; } }),
         h('span', null, h('b', null, 'Copy cover art'), h('small', null, 'cover.jpg, folder.jpg and *.png that sit next to the tracks.')))),
   ];
@@ -156,7 +156,7 @@ function obOnline() {
     h('div', null, 'To get a key (you need a Last.fm account). Taste playlists use Last.fm’s similar-artists data, which Last.fm’s API terms (last.fm/api/tos) reserve for Pro subscribers; scrobble upload works with a free account.'),
     h('ol', null,
       h('li', null, 'Open ', h('button', { class: 'ob-link', type: 'button', id: 'ob-lfopen', onclick: () => openExternal(LASTFM_KEY_URL) }, LASTFM_KEY_URL), ' in your browser.'),
-      h('li', null, 'Application name: ', h('b', null, 'Listwright'), '. Description: anything, for example “playlists for my own music”.'),
+      h('li', null, 'Application name: ', h('b', null, 'Songbindle'), '. Description: anything, for example “playlists for my own music”.'),
       h('li', null, 'Leave the callback URL and the application homepage empty.'),
       h('li', null, 'Copy the ', h('b', null, 'API key'), ' and paste it below. The shared secret is not needed for playlists: leave it out. Only the optional “send plays to Last.fm” feature needs it, and that is set up later in Settings.')),
     keyIn,
@@ -248,6 +248,6 @@ function obRender() {
     closeWizard();
   } }, last ? '' : 'Skip setup');
   ov.replaceChildren(h('div', { class: 'ob', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ob-title' },
-    h('div', { class: 'ob-head' }, h('span', { class: 'label' }, 'Welcome to Listwright'), dots, quit), title, body, foot));
+    h('div', { class: 'ob-head' }, h('span', { class: 'label' }, 'Welcome to Songbindle'), dots, quit), title, body, foot));
   title.focus();
 }

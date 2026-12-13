@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zanidnik-lgtm/listwright/internal/lastfm"
-	"github.com/zanidnik-lgtm/listwright/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/lastfm"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
 )
 
 func TestCleanTitle(t *testing.T) {

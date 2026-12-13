@@ -83,10 +83,10 @@ async function syncPlan(main, content, live, rescan) {
   const options = h('div', { class: 'card', style: 'padding:14px;display:flex;flex-direction:column;gap:10px' }, h('span', { class: 'label' }, 'Options'),
     h('label', { class: 'opt' }, art, h('span', null, h('b', null, 'Copy album art'), h('small', null, 'cover.jpg, folder.jpg and *.png that sit next to the tracks.'))),
     h('label', { class: 'opt' }, emb, h('span', null, h('b', null, 'Embed cover art in copies on the player (A55 shows embedded art only)'),
-      h('small', null, 'Reported by A55 users, not confirmed by Sony: the player ignores cover.jpg and shows only art inside the file, as baseline JPEG or non-interlaced PNG (progressive JPEG does not show). For a track without usable art, whose album folder has a cover, Listwright puts a baseline JPEG (600 px at most) into the COPY on the player (FLAC, MP3, M4A). Your PC files are never changed, and only files Listwright copied are ever rewritten.' +
+      h('small', null, 'Reported by A55 users, not confirmed by Sony: the player ignores cover.jpg and shows only art inside the file, as baseline JPEG or non-interlaced PNG (progressive JPEG does not show). For a track without usable art, whose album folder has a cover, Songbindle puts a baseline JPEG (600 px at most) into the COPY on the player (FLAC, MP3, M4A). Your PC files are never changed, and only files Songbindle copied are ever rewritten.' +
         (p.options.embed ? ' ' + p.embedTracks + ' track' + (p.embedTracks === 1 ? '' : 's') + ' in this plan have a cover to embed (up to ' + syncSize(p.embedBytes) + ' extra).' : '')))),
     h('label', { class: 'opt' }, rem, h('span', null, h('b', null, 'Remove from the player what is no longer on the PC or no longer ticked'),
-      h('small', null, 'Off by default. Only files Listwright itself copied are ever removed, and only inside ' + p.musicDir + '/. Music you put on the player by hand is never touched.' +
+      h('small', null, 'Off by default. Only files Songbindle itself copied are ever removed, and only inside ' + p.musicDir + '/. Music you put on the player by hand is never touched.' +
         (p.removable ? ' Right now ' + p.removable + ' copied file' + (p.removable === 1 ? ' is' : 's are') + ' gone from the PC or not ticked in the Library manager.' : '')))),
     h('label', { class: 'opt' }, lyr, h('span', null, h('b', null, 'Fetch missing lyrics for the albums being synced'),
       h('small', null, 'Off by default. After the copy, adds a .lrc next to each new track on the player (never the PC folders, never audio). ' + PRIVACY_TEXT))),
@@ -95,7 +95,7 @@ async function syncPlan(main, content, live, rescan) {
     online ? null : h('div', { class: 'note', style: 'margin:0', id: 'sy-offline' }, 'Online lookups are off, so this is unavailable. ',
       h('button', { class: 'btn', type: 'button', onclick: () => showScreen('settings') }, 'Open Settings')),
     p.removeBlocked ? h('div', { class: 'warnbox', role: 'alert' }, h('span', { class: 'led warn', style: 'margin-top:6px' }), h('div', null, 'Nothing will be removed: ' + p.removeBlocked + '.')) : null,
-    p.orphaned ? h('div', { class: 'note', style: 'margin:0' }, p.orphaned + ' file' + (p.orphaned === 1 ? '' : 's') + ' Listwright copied came from a folder that is no longer a library folder; they are left alone.') : null);
+    p.orphaned ? h('div', { class: 'note', style: 'margin:0' }, p.orphaned + ' file' + (p.orphaned === 1 ? '' : 's') + ' Songbindle copied came from a folder that is no longer a library folder; they are left alone.') : null);
 
   // Counts and space.
   const cnt = (label, n, bytesN, cls) => h('div', { class: 'cnt' }, h('span', { class: 'label' }, label), h('b', { class: 'num ' + (cls || '') }, n),
@@ -106,11 +106,11 @@ async function syncPlan(main, content, live, rescan) {
       cnt('New files', p.new, null, 'add-c'), cnt('Updated', p.changed, null, 'upd-c'), cnt('Already there', p.present), cnt('Left alone', p.foreign),
       p.options.remove ? cnt('To remove', p.remove, p.removeBytes, 'upd-c') : null),
     p.options.remove && removeBits(p.removeLyrics, p.removeCovers, p.removeFolders) ? h('div', { class: 'note', id: 'sy-extra' },
-      'Removing the tracks also removes ' + removeBits(p.removeLyrics, p.removeCovers, p.removeFolders) + ': lyrics and covers Listwright downloaded, and folders that end up empty. Your own .lrc files, covers and any other file are kept.') : null,
+      'Removing the tracks also removes ' + removeBits(p.removeLyrics, p.removeCovers, p.removeFolders) + ': lyrics and covers Songbindle downloaded, and folders that end up empty. Your own .lrc files, covers and any other file are kept.') : null,
     h('div', { style: 'margin-top:14px' }, h('span', { class: 'label' }, 'Space'),
       h('div', { class: 'meter', style: 'margin:6px 0', 'aria-label': used + '% of the free space' }, h('i', { style: 'width:' + used + '%;' + (p.fits ? '' : 'background:var(--tape)') })),
       h('div', { class: 'mono' }, 'copying ' + syncSize(p.copyBytes) + ' · ' + syncSize(p.free) + ' free')),
-    p.foreign ? h('div', { class: 'note' }, 'Left alone: a file with the same name is already on the player, was not copied by Listwright and differs. It is never overwritten.') : null,
+    p.foreign ? h('div', { class: 'note' }, 'Left alone: a file with the same name is already on the player, was not copied by Songbindle and differs. It is never overwritten.') : null,
         !p.fits ? h('div', { class: 'warnbox', style: 'margin-top:12px', role: 'alert', id: 'sy-nofit' }, h('span', { class: 'led warn', style: 'margin-top:6px' }),
       h('div', null, h('b', null, 'This does not fit on the player.'),
         h('div', { style: 'color:var(--ink2)' }, 'It needs ' + syncSize(p.need) + ' and ' + syncSize(p.free) + ' is free (with a small reserve). Untick tracks in the Library manager.'))) : null);
@@ -138,7 +138,7 @@ async function syncPlan(main, content, live, rescan) {
     pending === 0 ? 'Nothing to do' : 'Copy ' + (p.new + p.changed) + ' file' + (p.new + p.changed === 1 ? '' : 's') + ' (' + syncSize(p.copyBytes) + ')' + (p.remove ? ' and remove ' + p.remove + removeExtra(p.removeLyrics, p.removeCovers, p.removeFolders) : ''));
   const status = h('span', { id: 'sy-status', role: 'status' }, pending === 0 ? 'Nothing will be copied.' : 'Nothing has been copied yet.');
   go.addEventListener('click', async () => {
-    if (p.remove && !confirm('Remove ' + p.remove + ' track' + (p.remove === 1 ? '' : 's') + removeExtra(p.removeLyrics, p.removeCovers, p.removeFolders) + ' from the player? They are files Listwright copied or downloaded, and the tracks are gone from your PC folders or no longer ticked.')) return;
+    if (p.remove && !confirm('Remove ' + p.remove + ' track' + (p.remove === 1 ? '' : 's') + removeExtra(p.removeLyrics, p.removeCovers, p.removeFolders) + ' from the player? They are files Songbindle copied or downloaded, and the tracks are gone from your PC folders or no longer ticked.')) return;
     go.disabled = true;
     try { await call('SyncStartWith', p.id, { lyrics: online && syncUI.opts.lyrics, cover: online && syncUI.opts.cover }); syncUI.showDone = false; showScreen('sync'); }
     catch (e) { go.disabled = false; status.textContent = msg(e); }
@@ -214,7 +214,7 @@ function syncDone(content, st) {
       h('div', null, h('span', { class: (r.cancelled || r.noSpace || st.error || r.failed) ? 'pill warn' : 'pill' }, h('span', { class: (r.cancelled || r.noSpace || st.error || r.failed) ? 'led warn' : 'led' }), head)),
       h('div', { id: 'sy-summary' }, lines.length ? lines.map(l => h('div', null, l)) : h('div', null, 'Nothing was copied.')),
       r.bytes ? h('div', { class: 'note', style: 'margin:0' }, syncSize(r.bytes) + ' written.') : null,
-      r.cancelled ? h('div', { class: 'note', style: 'margin:0' }, 'No partial file was left on the player, and the record of what Listwright copied matches what is there.') : null,
+      r.cancelled ? h('div', { class: 'note', style: 'margin:0' }, 'No partial file was left on the player, and the record of what Songbindle copied matches what is there.') : null,
       st.error ? h('div', { class: 'err' }, st.error) : null,
       embedNotes(r, st),
       st.extrasResult ? h('div', { id: 'sy-extras' }, h('span', { class: 'label' }, 'Lyrics and art'), extrasResult(st.extrasResult)) : null,

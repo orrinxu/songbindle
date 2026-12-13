@@ -15,8 +15,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/fold"
-	"github.com/zanidnik-lgtm/listwright/internal/lookup"
+	"github.com/zanidnik-lgtm/songbindle/internal/fold"
+	"github.com/zanidnik-lgtm/songbindle/internal/lookup"
 )
 
 // Default service roots.
@@ -127,7 +127,7 @@ func (c *Client) Find(ctx context.Context, artist, album string) (Result, error)
 		Releases []release `json:"releases"`
 	}
 	if json.Unmarshal(resp.Body, &body) != nil {
-		return Result{}, errors.New("MusicBrainz sent an answer Listwright could not read")
+		return Result{}, errors.New("MusicBrainz sent an answer Songbindle could not read")
 	}
 	var tried int
 	for _, r := range body.Releases {

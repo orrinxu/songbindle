@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-// BodyA55 is the A50-series drawing the window has. Listwright is A55-only for
+// BodyA55 is the A50-series drawing the window has. Songbindle is A55-only for
 // now (the NW-A50 series: A55, A56, A57, which share one body).
 const BodyA55 = "a55"
 

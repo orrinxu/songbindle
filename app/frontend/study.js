@@ -38,7 +38,7 @@ function studyReview(main, content, p) {
   content.replaceChildren(h('div', { class: 'col', style: 'gap:18px;max-width:820px' },
     h('div', { class: 'card', style: 'padding:14px' },
       h('span', { class: 'label' }, 'Send to Language Study'),
-      h('div', { class: 'note', style: 'margin:6px 0 0' }, 'Copies the chosen tracks into the ' + p.musicDir + ' folder at the root of this storage, where the player’s Language Study feature looks. The originals stay where they are; each copy is recorded in .listwright.json, and only files Listwright copied are ever replaced.'),
+      h('div', { class: 'note', style: 'margin:6px 0 0' }, 'Copies the chosen tracks into the ' + p.musicDir + ' folder at the root of this storage, where the player’s Language Study feature looks. The originals stay where they are; each copy is recorded in .songbindle.json, and only files Songbindle copied are ever replaced.'),
       h('div', { class: 'counts', style: 'margin-top:12px' },
         h('div', { class: 'cnt' }, h('span', { class: 'label' }, 'New'), h('b', { class: 'num add-c' }, p.new)),
         h('div', { class: 'cnt' }, h('span', { class: 'label' }, 'Updated'), h('b', { class: 'num upd-c' }, p.changed)),
@@ -62,7 +62,7 @@ function learningCard(s) {
     h('span', { class: 'label' }, 'Language Study · ' + (l.dir ? fmt(l.files) + ' file' + (l.files === 1 ? '' : 's') + (l.bytes ? ' · ' + bytes(l.bytes) : '') : 'no LEARNING folder')),
     l.files ? h('details', null, h('summary', { style: 'cursor:pointer' }, 'Show what is in ' + l.dir + '/'),
       h('div', { style: 'max-height:200px;overflow:auto' }, l.items.map(i => h('div', { class: 'pl', title: i.path },
-        h('span', { class: 'pill' + (i.ours ? '' : ' mute') }, i.ours ? 'Listwright' : 'Yours'), h('span', { style: 'overflow-wrap:anywhere' }, i.path), h('span', { class: 'num' }, bytes(i.size)))),
+        h('span', { class: 'pill' + (i.ours ? '' : ' mute') }, i.ours ? 'Songbindle' : 'Yours'), h('span', { style: 'overflow-wrap:anywhere' }, i.path), h('span', { class: 'num' }, bytes(i.size)))),
         l.more ? h('div', { class: 'note' }, '+ ' + fmt(l.more) + ' more') : null))
       : h('div', { class: 'note' }, 'Nothing there yet. Use the 🎓 button in the Library or on a manual playlist to send tracks.'));
 }

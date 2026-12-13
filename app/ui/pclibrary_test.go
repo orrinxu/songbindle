@@ -24,8 +24,8 @@ func TestLibraryPageSelectionAndDeleteThroughTheBindings(t *testing.T) {
 	writeFile(t, filepath.Join(lib, "A", "2.mp3"))
 	writeFile(t, filepath.Join(player, "MUSIC", "A", "1.mp3")) // already on the player (put there by hand)
 	writeFile(t, filepath.Join(player, "MUSIC", "Sony", "pre.mp3"))
-	t.Setenv("LISTWRIGHT_CONFIG_DIR", filepath.Join(base, "cfg"))
-	t.Setenv("LISTWRIGHT_DRIVE", player)
+	t.Setenv("SONGBINDLE_CONFIG_DIR", filepath.Join(base, "cfg"))
+	t.Setenv("SONGBINDLE_DRIVE", player)
 	a := New()
 	a.Storages()
 	if _, err := a.AddLibraryFolderPath(lib); err != nil {
@@ -49,7 +49,7 @@ func TestLibraryPageSelectionAndDeleteThroughTheBindings(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// Delete a track Listwright did not copy, and a non-audio path is refused.
+	// Delete a track Songbindle did not copy, and a non-audio path is refused.
 	pv, err := a.DeletePreview(player, []string{"MUSIC/A/1.mp3", "MUSIC/Sony/pre.mp3"})
 	if err != nil || len(pv.Files) != 2 || pv.Foreign != 2 || pv.Untick != 1 {
 		t.Fatalf("%+v %v", pv, err)

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zanidnik-lgtm/listwright/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
 )
 
 func played(ids ...string) []Result {
@@ -59,7 +59,7 @@ func TestFilesCoverEveryVariantAndKey(t *testing.T) {
 	if fs[len(fs)-1].Rel != KeyFile {
 		t.Fatalf("last = %s", fs[len(fs)-1].Rel)
 	}
-	if fs[0].Rel != "MUSIC/LISTWRIGHT PROBE 01.m3u8" {
+	if fs[0].Rel != "MUSIC/SONGBINDLE PROBE 01.m3u8" {
 		t.Fatalf("first = %s", fs[0].Rel)
 	}
 }

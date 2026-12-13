@@ -16,14 +16,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/lastfm"
-	"github.com/zanidnik-lgtm/listwright/internal/lookup"
+	"github.com/zanidnik-lgtm/songbindle/internal/lastfm"
+	"github.com/zanidnik-lgtm/songbindle/internal/lookup"
 )
 
 // MaxBatch is Last.fm's limit of scrobbles per track.scrobble call.
 const MaxBatch = 50
 
-// DefaultAuthURL is where the person approves Listwright (desktop auth flow).
+// DefaultAuthURL is where the person approves Songbindle (desktop auth flow).
 const DefaultAuthURL = "https://www.last.fm/api/auth/"
 
 // ErrNoSession means Scrobble was called without a session key.
@@ -62,7 +62,7 @@ type BatchResult struct {
 }
 
 // Client is a Last.fm write client (desktop auth flow). Zero BaseURL means
-// LISTWRIGHT_LASTFM_URL, then the real API; Pause is the wait between batches
+// SONGBINDLE_LASTFM_URL, then the real API; Pause is the wait between batches
 // (default 250 ms).
 type Client struct {
 	APIKey, Secret, SessionKey string
@@ -75,7 +75,7 @@ func (c *Client) base() string {
 	if c.BaseURL != "" {
 		return c.BaseURL
 	}
-	if u := os.Getenv("LISTWRIGHT_LASTFM_URL"); u != "" {
+	if u := os.Getenv("SONGBINDLE_LASTFM_URL"); u != "" {
 		return u
 	}
 	return lastfm.DefaultBaseURL
@@ -90,7 +90,7 @@ func (c *Client) pause() time.Duration {
 
 // AuthURL is the page where the person approves access for token.
 func (c *Client) AuthURL(token string) string {
-	b := os.Getenv("LISTWRIGHT_LASTFM_AUTH_URL")
+	b := os.Getenv("SONGBINDLE_LASTFM_AUTH_URL")
 	if b == "" {
 		b = DefaultAuthURL
 	}
@@ -135,7 +135,7 @@ func (c *Client) GetToken(ctx context.Context) (string, error) {
 		Token string `json:"token"`
 	}
 	if json.Unmarshal(body, &r) != nil || r.Token == "" {
-		return "", errors.New("Last.fm sent an answer Listwright could not read")
+		return "", errors.New("Last.fm sent an answer Songbindle could not read")
 	}
 	return r.Token, nil
 }
@@ -155,7 +155,7 @@ func (c *Client) GetSession(ctx context.Context, token string) (sessionKey, user
 		} `json:"session"`
 	}
 	if json.Unmarshal(body, &r) != nil || r.Session.Key == "" {
-		return "", "", errors.New("Last.fm sent an answer Listwright could not read")
+		return "", "", errors.New("Last.fm sent an answer Songbindle could not read")
 	}
 	return r.Session.Key, r.Session.Name, nil
 }
@@ -225,7 +225,7 @@ func (c *Client) Scrobble(ctx context.Context, plays []Play) (BatchResult, error
 type counts struct{ accepted, ignored int }
 
 func parseScrobbles(body []byte, batch []Play) (counts, []Ignored, error) {
-	bad := errors.New("Last.fm sent an answer Listwright could not read")
+	bad := errors.New("Last.fm sent an answer Songbindle could not read")
 	var r struct {
 		Scrobbles struct {
 			Attr struct {
@@ -295,7 +295,7 @@ func (c *Client) call(ctx context.Context, method string, p url.Values) ([]byte,
 		return nil, lookup.ErrOffline
 	}
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req.Header.Set("User-Agent", "Listwright (playlist tool)")
+	req.Header.Set("User-Agent", "Songbindle (playlist tool)")
 	hc := c.HTTP
 	if hc == nil {
 		hc = &http.Client{Timeout: 30 * time.Second}

@@ -24,8 +24,8 @@ func TestPreviewOnlyServesDetectedStorages(t *testing.T) {
 	other := filepath.Join(base, "other")
 	writeFile(t, filepath.Join(player, "MUSIC", "A", "1.mp3"))
 	writeFile(t, filepath.Join(other, "private", "secret.mp3"))
-	t.Setenv("LISTWRIGHT_CONFIG_DIR", filepath.Join(base, "cfg"))
-	t.Setenv("LISTWRIGHT_DRIVE", player)
+	t.Setenv("SONGBINDLE_CONFIG_DIR", filepath.Join(base, "cfg"))
+	t.Setenv("SONGBINDLE_DRIVE", player)
 
 	a := New()
 	if _, err := a.MediaURL(player, "MUSIC/A/1.mp3"); err == nil {

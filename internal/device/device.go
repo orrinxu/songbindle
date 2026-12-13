@@ -9,9 +9,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
-	"github.com/zanidnik-lgtm/listwright/internal/library"
-	"github.com/zanidnik-lgtm/listwright/internal/m3u"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/m3u"
 )
 
 // Kinds of storage. The player mounts internal memory and the microSD card as
@@ -27,7 +27,7 @@ type Playlist struct {
 	Rel    string `json:"rel"` // relative to the drive root, forward slashes
 	Name   string `json:"name"`
 	Tracks int    `json:"tracks"`
-	Owned  bool   `json:"owned"` // written by Listwright (listed in .listwright.json)
+	Owned  bool   `json:"owned"` // written by Songbindle (listed in .songbindle.json)
 }
 
 // Storage is one mounted drive that looks like a player's storage.
@@ -97,7 +97,7 @@ func Inspect(root string) Storage {
 }
 
 // Playlists lists the playlist files on the drive, marking which ones
-// Listwright wrote.
+// Songbindle wrote.
 func Playlists(root string, d *drive.Drive) []Playlist {
 	_, pls, _ := survey(root, d)
 	return pls
@@ -184,7 +184,7 @@ func Classify(ss []Storage) {
 type LearningItem struct {
 	Path string `json:"path"` // relative to the drive root, forward slashes
 	Size int64  `json:"size"`
-	Ours bool   `json:"ours"` // copied there by Listwright (recorded in the manifest)
+	Ours bool   `json:"ours"` // copied there by Songbindle (recorded in the manifest)
 }
 
 // Learning describes the LEARNING folder at the storage root, which the player's

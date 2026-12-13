@@ -40,7 +40,7 @@ function artCheckReport(label, r, showLabel) {
     h('div', { class: 'note', style: 'margin:0;flex-basis:100%' }, i.detail + '. ' + i.hint));
   const lrcRow = f => h('div', { class: 'dl', style: 'flex-wrap:wrap' }, h('span', { class: 'nm', title: f.path }, f.path), h('span', { class: 'sp' }),
     f.problems.slice(0, 4).map(p => h('div', { class: 'note', style: 'margin:0;flex-basis:100%' }, (p.line ? 'line ' + p.line + ': ' : '') + p.message + (p.text ? ' “' + p.text + '”' : '') + '. ' + p.hint)));
-  const unchecked = r.notChecked ? h('div', { class: 'note', style: 'margin:0' }, fmt(r.notChecked) + ' track' + (r.notChecked === 1 ? '' : 's') + ' in other formats (not FLAC, MP3 or M4A) were not checked for art; Listwright cannot embed art in them.') : null;
+  const unchecked = r.notChecked ? h('div', { class: 'note', style: 'margin:0' }, fmt(r.notChecked) + ' track' + (r.notChecked === 1 ? '' : 's') + ' in other formats (not FLAC, MP3 or M4A) were not checked for art; Songbindle cannot embed art in them.') : null;
   return h('div', { class: 'col ac-rep', style: 'gap:8px' },
     showLabel ? h('b', null, label) : null,
     h('div', { class: 'mono' }, fmt(r.tracks) + ' tracks · ' + fmt(r.lrcFiles) + ' .lrc files' + (r.willFix ? ' · ' + fmt(r.willFix) + ' will be fixed in the copy' : '')),

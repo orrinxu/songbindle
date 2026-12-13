@@ -24,7 +24,7 @@ function spotifyCard(sv, save, status) {
   const cancel = h('button', { class: 'btn', type: 'button', id: 'sp-cancel', hidden: true, onclick: () => call('SpotifyCancel').catch(fail) }, 'Cancel');
   const connect = h('button', { class: 'btn', type: 'button', id: 'sp-connect', disabled: !sv.spotifyIdSet, onclick: async () => {
     connect.disabled = true; cancel.hidden = false;
-    status.textContent = 'Spotify opened in your browser: approve Listwright there.';
+    status.textContent = 'Spotify opened in your browser: approve Songbindle there.';
     let r = null;
     try { r = await call('SpotifyConnect'); } catch (e) { fail(e); }
     connect.disabled = false; cancel.hidden = true;
@@ -39,9 +39,9 @@ function spotifyCard(sv, save, status) {
 
   return h('div', { class: 'card', id: 'spotify-card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
     h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Spotify playlist links'),
-    note('Optional. Lets From your taste read a link to one of your own Spotify playlists and build it from the music you own. Spotify gives the songs only of playlists you own or collaborate on, and asks for a Spotify Premium account and a client ID of your own (Listwright ships none). Listwright can only read your playlists. Spotify is told which playlist to read, nothing about your library; no music is downloaded.'),
+    note('Optional. Lets From your taste read a link to one of your own Spotify playlists and build it from the music you own. Spotify gives the songs only of playlists you own or collaborate on, and asks for a Spotify Premium account and a client ID of your own (Songbindle ships none). Songbindle can only read your playlists. Spotify is told which playlist to read, nothing about your library; no music is downloaded.'),
     h('ol', { class: 'note', style: 'margin:0;padding-left:20px' },
-      h('li', null, 'Open your Spotify developer dashboard and create an app, for example “My Listwright”. Tick Web API. ',
+      h('li', null, 'Open your Spotify developer dashboard and create an app, for example “My Songbindle”. Tick Web API. ',
         h('button', { class: 'btn', type: 'button', id: 'sp-dash', onclick: () => openExternal(SPOTIFY_APPS_URL) }, 'Open the dashboard')),
       h('li', null, 'Redirect URI, exactly: ', h('span', { class: 'mono', id: 'sp-redirect', style: 'user-select:text' }, sv.spotifyRedirect), ' ',
         h('button', { class: 'btn', type: 'button', id: 'sp-copy', onclick: async () => { await copyText(sv.spotifyRedirect); status.textContent = 'Redirect URI copied.'; } }, 'Copy')),

@@ -123,7 +123,7 @@ function lmDraw(content, data, live) {
   if (pc && data.seeded) notes.push(h('div', { class: 'note', id: 'lm-seeded', style: 'margin:0 0 8px' }, 'First run: the tracks already on the player are ticked, so nothing changes on the player until you change the ticks. New music on the PC starts unticked.'));
   if (pc && data.noSelection) notes.push(h('div', { class: 'note', style: 'margin:0 0 8px' }, 'No player is connected, so there is no selection to start from. The first change you make saves one.'));
   if (pc && data.problems) notes.push(h('div', { class: 'note', style: 'margin:0 0 8px' }, fmt(data.problems) + ' file' + (data.problems === 1 ? ' has' : 's have') + ' no readable tags and ' + (data.problems === 1 ? 'is' : 'are') + ' listed by file name.'));
-  if (!pc) notes.push(h('div', { class: 'note', style: 'margin:0 0 8px' }, 'Every audio file Listwright finds on this storage, including music that was already there. Tick files and use Delete from player: a confirmation lists them first. Sync never deletes files Listwright did not copy.'));
+  if (!pc) notes.push(h('div', { class: 'note', style: 'margin:0 0 8px' }, 'Every audio file Songbindle finds on this storage, including music that was already there. Tick files and use Delete from player: a confirmation lists them first. Sync never deletes files Songbindle did not copy.'));
 
   // Browser: Artist and Album columns.
   const artBox = h('div', { class: 'lm-col', id: 'lm-artists', role: 'listbox', 'aria-label': 'Artists' });
@@ -132,7 +132,7 @@ function lmDraw(content, data, live) {
 
   // Table.
   const head = h('div', { class: 'lm-row lm-head', role: 'row' }, h('span', null), LM_COLS.map(([k, label]) => {
-    const t = !pc && k === 'flag' ? 'Listwright' : label;
+    const t = !pc && k === 'flag' ? 'Songbindle' : label;
     return h('button', { class: 'lm-th', type: 'button', 'data-k': k, onclick: () => { if (lm.sortKey === k) lm.sortDir = -lm.sortDir; else { lm.sortKey = k; lm.sortDir = 1; } lmSort(); refresh(); } }, t, ' ', h('span', { class: 'lm-arrow' }));
   }));
   const tbox = h('div', { class: 'lm-table', id: 'lm-table', role: 'table', 'aria-label': 'Tracks' }, head);
@@ -269,7 +269,7 @@ async function lmConfirmDelete(live) {
     h('div', { class: 'ob' }, h('h2', null, 'Delete from the player?'), body, h('div', { class: 'ob-foot' }, h('span', { class: 'sp' }), cancel, go)));
   body.append(
     h('div', null, h('b', null, fmt(pv.files.length) + ' file' + (pv.files.length === 1 ? '' : 's') + ', ' + syncSize(pv.bytes)), ' will be deleted from ', h('span', { class: 'mono' }, state.root), '. This cannot be undone.'),
-    pv.foreign ? h('div', { class: 'warnbox', role: 'alert' }, h('span', { class: 'led warn', style: 'margin-top:6px' }), h('div', null, fmt(pv.foreign) + ' of them were not copied by Listwright (music that was already on the player or copied by hand). They are deleted too.')) : null,
+    pv.foreign ? h('div', { class: 'warnbox', role: 'alert' }, h('span', { class: 'led warn', style: 'margin-top:6px' }), h('div', null, fmt(pv.foreign) + ' of them were not copied by Songbindle (music that was already on the player or copied by hand). They are deleted too.')) : null,
     h('div', { class: 'card', style: 'max-height:240px;overflow:auto' }, pv.files.map(f => h('div', { class: 'dl' }, h('span', { class: 'nm mono', title: f.path }, f.path), h('span', { class: 'sp' }),
       f.ours ? null : h('span', { class: 'pill mute' }, 'other'), h('span', { class: 'num' }, syncSize(f.size))))),
     pv.untick ? h('div', { class: 'note', style: 'margin:0' }, fmt(pv.untick) + ' of them ' + (pv.untick === 1 ? 'is' : 'are') + ' ticked in the PC library selection. They will be unticked there so the next sync does not send them back.') : null,

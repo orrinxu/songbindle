@@ -142,7 +142,7 @@ namespace LwWpd {
         try {
           var client = (IValues)new ValuesClass();
           var nameKey = new PropertyKey(); nameKey.fmtid = new Guid("204D9F0C-2292-4080-9F42-40664E70F859"); nameKey.pid = 2;
-          client.SetStringValue(ref nameKey, "Listwright");
+          client.SetStringValue(ref nameKey, "Songbindle");
           var accKey = new PropertyKey(); accKey.fmtid = new Guid("204D9F0C-2292-4080-9F42-40664E70F859"); accKey.pid = 9;
           client.SetUnsignedIntegerValue(ref accKey, 0x80000000);
           var dev = (IDevice)new DeviceClass();

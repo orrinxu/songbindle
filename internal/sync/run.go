@@ -13,8 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/artembed"
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/artembed"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
 )
 
 // embedFailed says the embedding step failed (the copy itself may be fine).
@@ -94,7 +94,7 @@ func destOK(music, dest string) bool {
 }
 
 // Run does the plan: it copies and replaces files, then (if the plan asks for it)
-// removes files Listwright copied earlier. Cancelling ctx stops it within one
+// removes files Songbindle copied earlier. Cancelling ctx stops it within one
 // chunk; the file being copied is deleted, nothing half-written is left, and the
 // manifest lists exactly the files that were completed. report may be nil.
 func (p *Plan) Run(ctx context.Context, report func(Progress)) (res Result, err error) {
@@ -277,7 +277,7 @@ func (p *Plan) Run(ctx context.Context, report func(Progress)) (res Result, err 
 				fail(it.Dest + ": not a path inside " + p.MusicDir)
 				continue
 			}
-			if rerr := d.RemoveMusic(it.Dest); rerr != nil { // refuses anything Listwright did not copy
+			if rerr := d.RemoveMusic(it.Dest); rerr != nil { // refuses anything Songbindle did not copy
 				fail(it.Dest + ": " + rerr.Error())
 				continue
 			}

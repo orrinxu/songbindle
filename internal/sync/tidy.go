@@ -8,11 +8,11 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
-	"github.com/zanidnik-lgtm/listwright/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
 )
 
-// When removal takes tracks off the player, the files Listwright fetched for
+// When removal takes tracks off the player, the files Songbindle fetched for
 // them (.lrc lyrics, cover.jpg) and the folders that end up empty go too. The
 // rules, in one place so the plan and the run agree:
 //   - a .lrc goes with its track only if the manifest lists it as fetched;

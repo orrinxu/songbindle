@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
 )
 
 func (r *rig) scanLib() *Scan {
@@ -102,7 +102,7 @@ func TestADeselectedTrackOnThePlayerIsRemovedOnlyWithTheRemoveOption(t *testing.
 		t.Fatal("the deselected copy should be gone")
 	}
 	if !exists(r.onPlayer("A/1.mp3")) || !exists(r.onPlayer("Hand/x.mp3")) {
-		t.Fatal("ticked tracks and files Listwright did not write must stay")
+		t.Fatal("ticked tracks and files Songbindle did not write must stay")
 	}
 }
 
@@ -118,7 +118,7 @@ func TestADeselectedHandPlacedTrackIsNeverRemoved(t *testing.T) {
 	}
 	r.run(p)
 	if !exists(r.onPlayer("A/1.mp3")) {
-		t.Fatal("a file Listwright did not write was removed")
+		t.Fatal("a file Songbindle did not write was removed")
 	}
 }
 
@@ -188,7 +188,7 @@ func TestUserDeleteRefusesNonAudioAndPathsOutsideTheStorage(t *testing.T) {
 	bad := []string{
 		"MUSIC/Sony/Preloaded/notes.txt",
 		"MUSIC/Sony/Preloaded/cover.jpg",
-		".listwright.json",
+		".songbindle.json",
 		"../outside.mp3",
 		"MUSIC/../../outside.mp3",
 		"/outside.mp3",
@@ -236,7 +236,7 @@ func TestUserDeletePrunesEmptyFoldersButNeverTheMusicFolder(t *testing.T) {
 	}
 }
 
-func TestUserDeleteForgetsWhatListwrightCopiedAndFlagsPlaylists(t *testing.T) {
+func TestUserDeleteForgetsWhatSongbindleCopiedAndFlagsPlaylists(t *testing.T) {
 	r := deleteRig(t)
 	put(t, filepath.Join(r.player, "MUSIC", "mix.m3u8"), "#EXTM3U\nA/1.mp3\n")
 	put(t, filepath.Join(r.player, "other.m3u"), "MUSIC\\Sony\\Preloaded\\1.mp3\n")
@@ -278,11 +278,11 @@ func TestSyncStillRefusesToDeleteForeignFiles(t *testing.T) {
 	r.run(r.plan(o))
 	o = inc()
 	o.Remove = true
-	r.run(r.plan(o)) // unticks everything: only Listwright's own copy may go
+	r.run(r.plan(o)) // unticks everything: only Songbindle's own copy may go
 	if !exists(r.onPlayer("Sony/Preloaded/1.mp3")) || !exists(filepath.Join(r.player, "Podcasts", "ep.mp3")) {
-		t.Fatal("a sync removed a file Listwright did not write")
+		t.Fatal("a sync removed a file Songbindle did not write")
 	}
 	if exists(r.onPlayer("A/1.mp3")) {
-		t.Fatal("Listwright's own deselected copy should be removed")
+		t.Fatal("Songbindle's own deselected copy should be removed")
 	}
 }

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github.com/zanidnik-lgtm/listwright/internal/artcheck"
+	"github.com/zanidnik-lgtm/songbindle/internal/artcheck"
 )
 
 // ArtCheck is the "Art & lyrics check" of a storage or a PC library folder. It

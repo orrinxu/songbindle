@@ -16,7 +16,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/spotify"
+	"github.com/zanidnik-lgtm/songbindle/internal/spotify"
 )
 
 // SeedTrack is one track a person likes. Artist may be empty.
@@ -163,7 +163,7 @@ func ParseCSV(name string, data []byte) (Parsed, error) {
 			return Parsed{}, errors.New("this looks like a YouTube Music playlist file from Google Takeout: it only lists video IDs, with no song titles. " +
 				"Use the \"music library songs\" file from the same export instead, or paste the tracklist")
 		}
-		return Parsed{}, fmt.Errorf("no song-title column found. The columns in this file are: %s. Listwright looks for a column such as Track Name or Song Title", strings.Join(cols, ", "))
+		return Parsed{}, fmt.Errorf("no song-title column found. The columns in this file are: %s. Songbindle looks for a column such as Track Name or Song Title", strings.Join(cols, ", "))
 	}
 	kind := "csv"
 	if _, ok := idx["track uri"]; ok {

@@ -1,6 +1,6 @@
 'use strict';
 // The Mods page (A55): one card per mod with what it is, what it does, ✓ lines
-// for the key improvements and ✗ lines for the drawbacks. Listwright never
+// for the key improvements and ✗ lines for the drawbacks. Songbindle never
 // downloads, ships or runs an installer, UPG or flasher: it detects, describes,
 // links and backs up wampy's settings. The wording is in internal/mods/mods.json.
 
@@ -47,6 +47,6 @@ async function viewMods(main, live) {
     h('div', null, modLink(f.link, f.linkLabel)),
     h('div', { class: 'note', style: 'margin:0' }, f.linkNote));
   content.replaceChildren(h('div', { class: 'col', style: 'gap:18px;max-width:860px' },
-    h('div', { class: 'warnbox', role: 'note', id: 'mods-note' }, h('span', { class: 'led warn', style: 'margin-top:6px' }), h('div', null, h('b', null, 'Listwright never downloads, ships or runs any installer, UPG or flasher.'), h('div', { style: 'color:var(--ink2)' }, 'It only detects, describes, links and backs up. ' + v.note.replace(/^Listwright never downloads, ships or runs any installer, UPG or flasher\. It only detects, describes, links and backs up\. /, '')))),
+    h('div', { class: 'warnbox', role: 'note', id: 'mods-note' }, h('span', { class: 'led warn', style: 'margin-top:6px' }), h('div', null, h('b', null, 'Songbindle never downloads, ships or runs any installer, UPG or flasher.'), h('div', { style: 'color:var(--ink2)' }, 'It only detects, describes, links and backs up. ' + v.note.replace(/^Songbindle never downloads, ships or runs any installer, UPG or flasher\. It only detects, describes, links and backs up\. /, '')))),
     v.mods.map(card), fw));
 }

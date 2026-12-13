@@ -36,9 +36,9 @@ func TestSpotifyPlaylistThroughTheBindings(t *testing.T) {
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
 	base := t.TempDir()
-	t.Setenv("LISTWRIGHT_CONFIG_DIR", base)
-	t.Setenv("LISTWRIGHT_SPOTIFY_URL", srv.URL+"/v1/")
-	t.Setenv("LISTWRIGHT_SPOTIFY_AUTH_URL", srv.URL+"/")
+	t.Setenv("SONGBINDLE_CONFIG_DIR", base)
+	t.Setenv("SONGBINDLE_SPOTIFY_URL", srv.URL+"/v1/")
+	t.Setenv("SONGBINDLE_SPOTIFY_AUTH_URL", srv.URL+"/")
 	a := New()
 	a.OpenURL = func(u string) {
 		p, _ := url.Parse(u)
@@ -113,7 +113,7 @@ func TestSpotifyPlaylistThroughTheBindings(t *testing.T) {
 }
 
 func TestSpotifyCancelGivesUpTheSignIn(t *testing.T) {
-	t.Setenv("LISTWRIGHT_CONFIG_DIR", t.TempDir())
+	t.Setenv("SONGBINDLE_CONFIG_DIR", t.TempDir())
 	a := New()
 	id := "client1234"
 	if _, err := a.SaveSettings(SettingsIn{DeviceColor: "black", DeviceModel: "auto", SpotifyClientID: &id}); err != nil {

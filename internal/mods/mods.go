@@ -113,7 +113,7 @@ func Check(c Catalog, roots []string) []Status {
 				case "file":
 					match = !e.IsDir() && strings.EqualFold(e.Name(), m.Detect.Name)
 					if !match && m.ID == "scrobbler" && !e.IsDir() && archived.MatchString(e.Name()) {
-						match = true // a log Listwright archived: the scrobbler has run here
+						match = true // a log Songbindle archived: the scrobbler has run here
 					}
 				}
 				if match {

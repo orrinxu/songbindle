@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/lookup"
+	"github.com/zanidnik-lgtm/songbindle/internal/lookup"
 )
 
 const sampleLog = bom + "#AUDIOSCROBBLER/1.1\r\n#TZ/UNKNOWN\r\n#CLIENT/Sony NW-A55 scrobbler 1.0\r\n" +
@@ -318,7 +318,7 @@ func TestTokenSessionFlow(t *testing.T) {
 	if err != nil || tok != "TOK9" {
 		t.Fatalf("%q %v", tok, err)
 	}
-	t.Setenv("LISTWRIGHT_LASTFM_AUTH_URL", "http://auth.test/api/auth/")
+	t.Setenv("SONGBINDLE_LASTFM_AUTH_URL", "http://auth.test/api/auth/")
 	if got := c.AuthURL(tok); got != "http://auth.test/api/auth/?api_key=KEY&token=TOK9" {
 		t.Fatal(got)
 	}
@@ -332,7 +332,7 @@ func TestTokenSessionFlow(t *testing.T) {
 	if _, _, err := c.GetSession(ctx, "other"); err == nil {
 		t.Fatal("want error")
 	}
-	t.Setenv("LISTWRIGHT_LASTFM_AUTH_URL", "")
+	t.Setenv("SONGBINDLE_LASTFM_AUTH_URL", "")
 	if !strings.HasPrefix(c.AuthURL("x"), "https://www.last.fm/api/auth/?") {
 		t.Fatal(c.AuthURL("x"))
 	}
@@ -341,7 +341,7 @@ func TestTokenSessionFlow(t *testing.T) {
 func TestBaseURLFromEnv(t *testing.T) {
 	fk := &fake{reply: func(int, url.Values) (int, string) { return 200, `{"token":"T"}` }} // example test value, not a real credential
 	srv := fk.server(t)
-	t.Setenv("LISTWRIGHT_LASTFM_URL", srv.URL)
+	t.Setenv("SONGBINDLE_LASTFM_URL", srv.URL)
 	if tok, err := (&Client{APIKey: "K", Secret: "S"}).GetToken(context.Background()); err != nil || tok != "T" { // example test value, not a real credential
 		t.Fatalf("%q %v", tok, err)
 	}

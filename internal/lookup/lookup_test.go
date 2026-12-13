@@ -11,7 +11,7 @@ import (
 )
 
 func TestUserAgentHasVersionAndRepoOnly(t *testing.T) {
-	if got, want := UserAgent("0.1.0"), "Listwright/0.1.0 (https://github.com/zanidnik-lgtm/listwright)"; got != want {
+	if got, want := UserAgent("0.1.0"), "Songbindle/0.1.0 (https://github.com/zanidnik-lgtm/songbindle)"; got != want {
 		t.Fatalf("got %q, want %q", got, want)
 	}
 }
@@ -46,7 +46,7 @@ func TestSendsUserAgentAndCachesAnswersAndNotFound(t *testing.T) {
 	if reqs, hits := f.Stats(); reqs != 2 || hits != 4 {
 		t.Fatalf("stats: %d requests, %d hits", reqs, hits)
 	}
-	if got := ua.Load().(string); got != "Listwright/9 (https://github.com/zanidnik-lgtm/listwright)" {
+	if got := ua.Load().(string); got != "Songbindle/9 (https://github.com/zanidnik-lgtm/songbindle)" {
 		t.Fatalf("User-Agent %q", got)
 	}
 }

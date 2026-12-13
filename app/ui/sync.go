@@ -7,9 +7,9 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/zanidnik-lgtm/listwright/internal/config"
-	"github.com/zanidnik-lgtm/listwright/internal/extras"
-	musicsync "github.com/zanidnik-lgtm/listwright/internal/sync"
+	"github.com/zanidnik-lgtm/songbindle/internal/config"
+	"github.com/zanidnik-lgtm/songbindle/internal/extras"
+	musicsync "github.com/zanidnik-lgtm/songbindle/internal/sync"
 )
 
 // syncState is the music sync the window is working on. The logic is in
@@ -61,7 +61,7 @@ func (a *App) emit(event string, data ...any) {
 }
 
 // writeBlocked refuses a write to root while a sync is running there: two
-// writers would overwrite each other's record of what Listwright put on the drive.
+// writers would overwrite each other's record of what Songbindle put on the drive.
 func (a *App) writeBlocked(root string) error {
 	a.sy.mu.Lock()
 	defer a.sy.mu.Unlock()

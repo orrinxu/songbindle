@@ -5,12 +5,12 @@ import (
 	"path"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/library"
-	"github.com/zanidnik-lgtm/listwright/internal/m3u"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/m3u"
 )
 
 // KeyFile is the answer sheet's file name, written at the drive root.
-const KeyFile = "LISTWRIGHT PROBE KEY.txt"
+const KeyFile = "SONGBINDLE PROBE KEY.txt"
 
 // File is one file the probe writes to the drive.
 type File struct {

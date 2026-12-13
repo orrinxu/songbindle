@@ -23,7 +23,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/fold"
+	"github.com/zanidnik-lgtm/songbindle/internal/fold"
 )
 
 // DefaultBaseURL is Last.fm's API root.
@@ -91,7 +91,7 @@ func (c *Client) Similar(ctx context.Context, artist string, limit int) ([]Simil
 		} `json:"similarartists"`
 	}
 	if err := json.Unmarshal(body, &r); err != nil {
-		return nil, fmt.Errorf("Last.fm sent an answer Listwright could not read")
+		return nil, fmt.Errorf("Last.fm sent an answer Songbindle could not read")
 	}
 	type row struct {
 		Name  string          `json:"name"`
@@ -102,7 +102,7 @@ func (c *Client) Similar(ctx context.Context, artist string, limit int) ([]Simil
 		if err := json.Unmarshal(r.Similar.Artist, &rows); err != nil { // a single artist can arrive as an object
 			var one row
 			if err2 := json.Unmarshal(r.Similar.Artist, &one); err2 != nil {
-				return nil, fmt.Errorf("Last.fm sent an answer Listwright could not read")
+				return nil, fmt.Errorf("Last.fm sent an answer Songbindle could not read")
 			}
 			rows = []row{one}
 		}
@@ -129,7 +129,7 @@ func (c *Client) TopTags(ctx context.Context, artist string, limit int) ([]strin
 		} `json:"toptags"`
 	}
 	if err := json.Unmarshal(body, &r); err != nil {
-		return nil, fmt.Errorf("Last.fm sent an answer Listwright could not read")
+		return nil, fmt.Errorf("Last.fm sent an answer Songbindle could not read")
 	}
 	var tags []struct {
 		Name string `json:"name"`
@@ -251,7 +251,7 @@ func (c *Client) fetch(ctx context.Context, method, artist string, limit int) ([
 	if err != nil {
 		return nil, ErrOffline
 	}
-	req.Header.Set("User-Agent", "Listwright (playlist tool)")
+	req.Header.Set("User-Agent", "Songbindle (playlist tool)")
 	hc := c.HTTP
 	if hc == nil {
 		hc = &http.Client{Timeout: 15 * time.Second}

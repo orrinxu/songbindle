@@ -4,7 +4,7 @@
 // art embedded in the audio file itself. It is also reported (by users; this is
 // NOT documented by Sony and has not been verified by this project against a
 // real device) to display only baseline JPEG or non-interlaced PNG, and not
-// progressive JPEG. Listwright therefore embeds a baseline JPEG into the COPY it
+// progressive JPEG. Songbindle therefore embeds a baseline JPEG into the COPY it
 // puts on the player, never into the PC original.
 //
 // The package is a leaf: standard library only (tests additionally use

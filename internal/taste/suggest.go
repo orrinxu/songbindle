@@ -7,9 +7,9 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/zanidnik-lgtm/listwright/internal/lastfm"
-	"github.com/zanidnik-lgtm/listwright/internal/library"
-	"github.com/zanidnik-lgtm/listwright/internal/manual"
+	"github.com/zanidnik-lgtm/songbindle/internal/lastfm"
+	"github.com/zanidnik-lgtm/songbindle/internal/library"
+	"github.com/zanidnik-lgtm/songbindle/internal/manual"
 )
 
 // Proposal is a playlist the taste screen suggests. Its Because line states

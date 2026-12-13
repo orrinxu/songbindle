@@ -8,13 +8,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/zanidnik-lgtm/listwright/internal/config"
-	"github.com/zanidnik-lgtm/listwright/internal/drive"
-	"github.com/zanidnik-lgtm/listwright/internal/scrobble"
+	"github.com/zanidnik-lgtm/songbindle/internal/config"
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
+	"github.com/zanidnik-lgtm/songbindle/internal/scrobble"
 )
 
 // Scrobble upload. The scrobbler mod (unknown321's) writes .scrobbler.log at the
-// storage root; Listwright only reads that file's documented format (nothing of
+// storage root; Songbindle only reads that file's documented format (nothing of
 // the mod's code), sends the plays to Last.fm with track.scrobble, and, after
 // the person confirms, renames the log. Signing the request needs the API's
 // shared secret and a session key: that is why this one feature needs more than

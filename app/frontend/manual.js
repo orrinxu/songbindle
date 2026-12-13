@@ -9,7 +9,7 @@ let dragPayload = null; // {paths:[...]} from the library, or {move:index} insid
 function dragSet(e, payload) {
   dragPayload = payload;
   e.dataTransfer.effectAllowed = 'copyMove';
-  try { e.dataTransfer.setData('text/plain', 'listwright'); } catch (x) { /* some engines refuse */ }
+  try { e.dataTransfer.setData('text/plain', 'songbindle'); } catch (x) { /* some engines refuse */ }
 }
 
 // Library tree with an add button and a drag handle on every artist, album and track.
@@ -212,7 +212,7 @@ async function viewManual(main, live) {
     const s = current();
     const found = (s ? s.playlists : []).filter(p => !p.owned);
     box.replaceChildren(h('div', { class: 'card', style: 'padding:6px 0' },
-      h('div', { class: 'gh' }, h('b', null, 'Playlists on this player'), h('span', { class: 'sp' }), h('span', { class: 'note', style: 'margin:0' }, 'Importing makes a Listwright copy. The original is never changed.')),
+      h('div', { class: 'gh' }, h('b', null, 'Playlists on this player'), h('span', { class: 'sp' }), h('span', { class: 'note', style: 'margin:0' }, 'Importing makes a Songbindle copy. The original is never changed.')),
       found.length ? found.map(p => h('div', { class: 'dl' },
         h('span', { class: 'nm', title: p.rel }, p.name), h('span', { class: 'num' }, fmt(p.tracks) + ' lines'), h('span', { class: 'sp' }),
         h('button', { class: 'btn', type: 'button', 'data-rel': p.rel, onclick: async () => {
@@ -222,7 +222,7 @@ async function viewManual(main, live) {
           info('Imported “' + p.name.replace(/\.m3u8?$/i, '') + '” as “' + r.view.name + '”: ' + r.resolved + ' found' + (r.unresolved ? ', ' + r.unresolved + ' not found' : '') + (r.cut ? ', ' + r.cut + ' left out (limit 999)' : '') + '.');
           drawRight();
         } }, 'Import a copy')))
-        : h('div', { class: 'empty', style: 'padding:16px' }, 'No playlists that Listwright did not write were found on this storage.')));
+        : h('div', { class: 'empty', style: 'padding:16px' }, 'No playlists that Songbindle did not write were found on this storage.')));
   }
 
   drawRight();
