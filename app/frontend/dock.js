@@ -7,25 +7,19 @@
 
 const dock = { run: null, err: '', done: '', pls: null, plsKey: '', seq: 0 };
 
-const SACK = 'M120 44C80 40 30 60 22 94c-6 27 36 36 98 36s104-9 98-36c-8-34-58-54-98-50Z';
-let sackN = 0;
-// bundleArt draws the cloth, with the covers that are about to go sticking out of it.
-function bundleArt(albums, empty) {
-  const id = 'sack' + (++sackN);
-  let dots = '';
-  for (let r = 0; r < 5; r++) for (let c = 0; c < 10; c++) dots += '<circle cx="' + (c * 24 + (r % 2 ? 14 : 2)) + '" cy="' + (r * 19 + 52) + '" r="4.2"/>';
-  const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 134">'
-    + '<defs><clipPath id="' + id + '"><path d="' + SACK + '"/></clipPath></defs>'
-    + (empty
-      ? '<path d="' + SACK + '" fill="none" stroke="#13231f" stroke-width="2" stroke-dasharray="7 6"/><path d="M118 42C104 12 74 4 62 18c-8 14 22 26 56 24ZM122 42c14-30 44-38 56-24 8 14-22 26-56 24Z" fill="none" stroke="#13231f" stroke-width="2" stroke-dasharray="7 6"/>'
-      : '<path d="' + SACK + '" fill="#fff6e6"/><g clip-path="url(#' + id + ')"><g fill="#c8452a">' + dots + '</g>'
-        + '<g fill="none" stroke="#d8c6a4" stroke-width="3" stroke-linecap="round"><path d="M110 48C88 60 66 78 58 104"/><path d="M130 48c22 12 44 30 52 56"/><path d="M119 50c-4 18-4 30-1 46"/></g></g>'
-        + '<path d="M118 42C104 10 72 2 60 17c-8 15 22 28 58 25Z" fill="#fff6e6"/><path d="M122 42c14-32 46-40 58-25 8 15-22 28-58 25Z" fill="#fff6e6"/>'
-        + '<path d="M112 38C100 26 88 20 76 19M128 38c12-12 24-18 36-19" fill="none" stroke="#d8c6a4" stroke-width="3" stroke-linecap="round"/><ellipse cx="120" cy="43" rx="14" ry="11" fill="#c8452a"/>')
-    + '</svg>';
-  const box = h('div', { class: 'sack' + (empty ? ' none' : ''), 'aria-hidden': 'true' },
-    h('div', { class: 'peek n' + Math.min(albums.length, 3) }, albums.slice(0, 3).map(a => cover('pc', a.rows[0].id, a.name))));
-  box.append(new DOMParser().parseFromString(svg, 'image/svg+xml').documentElement);
+const ART = {
+  pocket: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 140"><path d="M14 74h188v46a14 14 0 0 1-14 14H28a14 14 0 0 1-14-14Z" fill="#fff6e6"/><path d="M26 86h164" stroke="#c8452a" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/></svg>',
+  lists: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 140"><rect x="66" y="8" width="84" height="110" rx="7" fill="#13231f"/><g stroke="#fff6e6" stroke-width="4" stroke-linecap="round"><path d="M80 26h.1M92 26h44M80 42h.1M92 42h36M80 58h.1M92 58h44"/></g><path d="M14 74h188v46a14 14 0 0 1-14 14H28a14 14 0 0 1-14-14Z" fill="#fff6e6"/><path d="M26 86h164" stroke="#c8452a" stroke-width="3" stroke-dasharray="7 6" stroke-linecap="round"/></svg>',
+  slots: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 134" fill="none" stroke="#13231f" stroke-width="2" stroke-dasharray="7 6"><rect x="34" y="34" width="76" height="76" rx="7" transform="rotate(-12 72 72)"/><rect x="130" y="34" width="76" height="76" rx="7" transform="rotate(12 168 72)"/><rect x="78" y="22" width="84" height="84" rx="7" fill="#4fc79a"/><path d="M120 50v28M106 64h28" stroke-dasharray="none" stroke-width="3" stroke-linecap="round"/></svg>',
+  player: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 134" fill="none" stroke="#13231f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="50" y="5" width="66" height="112" rx="9"/><rect x="58" y="14" width="50" height="80" rx="3"/><path d="M116 28h3v10h-3M116 46h3v10h-3M116 64h3v8h-3"/><circle cx="83" cy="46" r="14"/><circle cx="83" cy="46" r="3"/><path d="M66 78h34M66 86h18"/><g transform="translate(0 2)"><rect x="126" y="112" width="10" height="11"/><rect x="136" y="108" width="24" height="19" rx="4" fill="#13231f"/><path d="M160 117.5h12c14 0 20-8 20-20V60" stroke-width="5"/></g></svg>',
+};
+// bundleArt draws the pocket with the covers that are about to go standing in it.
+// With no covers it draws the named picture instead: 'lists' when only playlists
+// are going, 'slots' when nothing is, 'player' when no player is connected.
+function bundleArt(albums, without) {
+  const box = h('div', { class: 'pocket', 'aria-hidden': 'true' }, albums.length
+    ? h('div', { class: 'peek n' + Math.min(albums.length, 3) }, albums.slice(0, 3).map(a => cover('pc', a.rows[0].id, a.name))) : null);
+  box.append(new DOMParser().parseFromString(ART[albums.length ? 'pocket' : without], 'image/svg+xml').documentElement);
   return box;
 }
 
@@ -65,7 +59,7 @@ function dockDraw() {
   if (!c) {
     const picked = state.ready && pc.data && pc.key === '' ? pc.albums.filter(a => pcCount(a.rows).send) : [];
     const n = picked.length ? pcCount(pc.rows) : null;
-    box.replaceChildren(h('div', { class: 'dk-h' }, h('h2', null, state.ready ? 'No player yet' : 'Looking for your player')), bundleArt(picked, !picked.length),
+    box.replaceChildren(h('div', { class: 'dk-h' }, h('h2', null, state.ready ? 'No player yet' : 'Looking for your player')), bundleArt(picked, 'player'),
       n ? h('p', null, h('b', null, songs(n.send) + ' in the bundle'), ', ' + syncSize(n.bytes) + '. What is already on the player is skipped.') : null,
       h('p', null, state.ready ? (n ? 'Connect the player' : 'Connect it') + ' over USB and let it open as a drive.' + (n ? '' : ' You can fill the bundle before that.') : 'Reading the drives…'),
       dock.err ? h('p', { class: 'dk-err', role: 'alert' }, dock.err) : null,
@@ -96,7 +90,7 @@ function dockDraw() {
     : h('p', { id: 'dk-room' }, h('b', null, bytes(left) + ' free'), ' of ' + bytes(total) + (add ? ' once this is sent' : ''));
 
   if (dock.run) {
-    box.replaceChildren(head, bundleArt(going.map(x => x.a), false), h('div', { class: 'dk-run', role: 'status' }, h('b', null, dock.run.text), h('div', { class: 'gauge' }, h('i', { style: 'width:' + (dock.run.pct || 0) + '%' })), h('span', { class: 'clip' }, dock.run.sub || '')),
+    box.replaceChildren(head, bundleArt(going.map(x => x.a), 'lists'), h('div', { class: 'dk-run', role: 'status' }, h('b', null, dock.run.text), h('div', { class: 'gauge' }, h('i', { style: 'width:' + (dock.run.pct || 0) + '%' })), h('span', { class: 'clip' }, dock.run.sub || '')),
       h('span', { class: 'sp' }),
       dock.run.copying ? h('button', { class: 'go', type: 'button', id: 'dk-cancel', disabled: !!dock.run.cancelled, onclick: () => { dock.run.cancelled = true; call('SyncCancel').catch(() => {}); dockDraw(); } }, dock.run.cancelled ? 'Stopping…' : 'Stop') : null);
     return;
@@ -119,7 +113,7 @@ function dockDraw() {
   const canSend = n > 0 || (ready && hasLib && cnt.have > 0 && !dock.done) || pls.length > 0 || (unticked > 0 && syncOpts().remove) || (hasRules && !state.scanned.has(state.root));
   const label = n && pls.length ? 'Send ' + songs(n) + ', ' + lists(pls.length) : n ? 'Send ' + songs(n) + ' to player' : pls.length ? 'Send ' + lists(pls.length) : canSend ? 'Update the player' : 'Nothing to send';
 
-  box.replaceChildren(head, bundleArt(going.map(x => x.a), !going.length && !pls.length), total ? gauge : null, room,
+  box.replaceChildren(head, bundleArt(going.map(x => x.a), pls.length ? 'lists' : 'slots'), total ? gauge : null, room,
     rows.length ? h('div', { class: 'dk-list' }, rows) : ready && !dock.done ? h('p', null, 'The bundle is empty. Press + on an album to put it in.') : null,
     dock.done ? h('p', { class: 'dk-done', role: 'status', id: 'dk-done' }, dock.done) : null,
     dock.err ? h('p', { class: 'dk-err', role: 'alert', id: 'dk-error' }, dock.err) : null,

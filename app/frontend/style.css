@@ -1,5 +1,5 @@
-/* Songbindle window. The colours come from the icon: mint cloth panel, tomato
-   dots, cream cloth, dark green ink. --face page, --inset cards, --panel quiet
+/* Songbindle window. The colours come from the icon: mint panel, tomato label,
+   cream pocket, dark green ink. --face page, --inset cards, --panel quiet
    fills, --led green for text and meters, --tape warnings, --pack the bundle. */
 @font-face{font-family:'Geologica';font-weight:400 600;font-display:swap;src:url(fonts/geologica-cyrillic.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:'Geologica';font-weight:400 600;font-display:swap;src:url(fonts/geologica-greek.woff2) format('woff2');unicode-range:U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF}
@@ -12,7 +12,7 @@
 :root{
   --face:#e3eee9; --inset:#fff; --panel:#d6e5de; --ink:#13231f; --ink2:#4b625a; --line:#c9dad2;
   --led:#146350; --led-bg:#cdeadd; --tape:#a8341c; --tape-bg:#fbe1d9;
-  --pack:#4fc79a; --pack2:#3fb488; --pink:#13231f; --tom:#c8452a; --cloth:#fff6e6; --scroll:#a5c0b4;
+  --pack:#4fc79a; --pack2:#3fb488; --pink:#13231f; --tom:#c8452a; --cream:#fff6e6; --scroll:#a5c0b4;
   --f-body:'Sofia Sans','Segoe UI',system-ui,sans-serif; --f-disp:'Geologica','Segoe UI',system-ui,sans-serif; --f-mono:Consolas,ui-monospace,monospace;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
@@ -94,8 +94,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--tom);width:17px;height
 .busy i{width:16px;height:16px;border-radius:50%;border:2.5px solid var(--line);border-top-color:var(--tom);animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(1turn)}}
 
-/* covers: a dotted cloth tile until there is a picture */
-.cov{display:block;position:relative;aspect-ratio:1;width:100%;border-radius:8px;overflow:hidden;background-color:var(--c);background-image:radial-gradient(circle,rgba(255,255,255,.28) 22%,transparent 24%),radial-gradient(circle,rgba(255,255,255,.28) 22%,transparent 24%);background-size:22% 22%;background-position:0 0,11% 11%;flex:none;container-type:size}
+/* covers: a plain tile with record grooves until there is a picture */
+.cov{display:block;position:relative;aspect-ratio:1;width:100%;border-radius:8px;overflow:hidden;background-color:var(--c);background-image:repeating-radial-gradient(circle at 100% 100%,transparent 0 8%,rgba(255,255,255,.13) 8% 9.5%);flex:none;container-type:size}
 .cov i{position:absolute;inset:0;display:grid;place-items:center;font:600 44cqh/1 var(--f-disp);color:#fff}
 .cov img{display:block;width:100%;height:100%;object-fit:cover}
 .c0{--c:#146350}.c1{--c:#b23d25}.c2{--c:#1d4f7c}.c3{--c:#6a3d73}.c4{--c:#8a5a12}.c5{--c:#37474f}
@@ -138,16 +138,15 @@ input[type=checkbox],input[type=radio]{accent-color:var(--tom);width:17px;height
 .dk-st{display:flex;gap:3px;background:var(--pack2);padding:3px;border-radius:10px}
 .dk-st button{flex:1;border:0;background:none;border-radius:8px;min-height:32px;padding:2px 6px;font-size:14px;font-weight:600;cursor:pointer;line-height:1.15}
 .dk-st button.on{background:var(--pink);color:#fff}
-.sack{position:relative;width:216px;align-self:center;padding-top:34px;flex:none}
-.sack.none{padding-top:0}
-.sack>svg{display:block;width:100%;height:auto;position:relative;z-index:3}
-.peek{position:absolute;inset:0;height:100px;isolation:isolate}
-.peek .cov{position:absolute;width:76px;border-radius:6px;top:8px;left:70px;box-shadow:0 1px 5px rgba(19,35,31,.4)}
-.peek .cov:nth-child(1){transform:rotate(-3deg);z-index:2;top:2px}
-.peek.n2 .cov:nth-child(1){left:46px;transform:rotate(-9deg)}.peek.n2 .cov:nth-child(2){left:94px;transform:rotate(8deg)}
-.peek.n3 .cov:nth-child(2){left:24px;top:18px;transform:rotate(-17deg)}.peek.n3 .cov:nth-child(3){left:116px;top:18px;transform:rotate(16deg)}
+.pocket{position:relative;width:216px;align-self:center;flex:none}
+.pocket>svg{display:block;width:100%;height:auto;position:relative;z-index:3}
+.peek{position:absolute;inset:0;isolation:isolate}
+.peek .cov{position:absolute;width:84px;border-radius:7px;top:4px;left:66px;box-shadow:0 1px 5px rgba(19,35,31,.4)}
+.peek .cov:nth-child(1){z-index:2}
+.peek.n2 .cov:nth-child(1){left:38px;top:8px;transform:rotate(-6deg)}.peek.n2 .cov:nth-child(2){left:96px;top:12px;transform:rotate(8deg)}
+.peek.n3 .cov:nth-child(2){left:20px;top:22px;transform:rotate(-13deg)}.peek.n3 .cov:nth-child(3){left:112px;top:22px;transform:rotate(13deg)}
 .gauge{height:10px;border-radius:5px;background:var(--pack2);display:flex;overflow:hidden;flex:none}
-.gauge i{display:block;background:var(--pink);transition:width .3s}.gauge i.new{background:var(--cloth);margin-left:1px}
+.gauge i{display:block;background:var(--pink);transition:width .3s}.gauge i.new{background:var(--cream);margin-left:1px}
 .dk-list{display:flex;flex-direction:column;gap:9px}
 .dk-row{display:flex;align-items:center;gap:10px;min-width:0}
 .dk-row .cov,.dk-ic{width:38px;height:38px;border-radius:6px}
@@ -155,8 +154,8 @@ input[type=checkbox],input[type=radio]{accent-color:var(--tom);width:17px;height
 .dk-row>span:last-child{display:flex;flex-direction:column;min-width:0;line-height:1.22;font-size:14.5px}
 .dk-row b{font-size:16px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dk-more,.dk-note{font-size:14.5px;line-height:1.35}
-.dk-err{background:var(--cloth);color:#8c2812;border-radius:10px;padding:8px 12px}
-.dk-done{background:var(--cloth);border-radius:10px;padding:8px 12px}
+.dk-err{background:var(--cream);color:#8c2812;border-radius:10px;padding:8px 12px}
+.dk-done{background:var(--cream);border-radius:10px;padding:8px 12px}
 .dk-run{display:flex;flex-direction:column;gap:8px;min-width:0}
 .go{flex:none;min-height:50px;padding:8px 14px;border:0;border-radius:14px;background:var(--pink);color:#fff;font-size:17px;font-weight:600;cursor:pointer}
 .go:hover:not(:disabled){background:#20392f}

@@ -117,7 +117,7 @@ const coverSeen = new IntersectionObserver(es => es.forEach(e => {
   coverURL(el.dataset.where, el.dataset.path).then(u => { if (u) el.replaceChildren(h('img', { src: u, alt: '', draggable: 'false' })); });
 }), { rootMargin: '200px' });
 
-// cover draws a picture, or a dotted cloth tile with the first letter while it
+// cover draws a picture, or a plain tile with the first letter while it
 // loads and when there is none. where is 'pc' or a storage root.
 function cover(where, path, name, cls) {
   let n = 0;
