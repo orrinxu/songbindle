@@ -1,15 +1,13 @@
 'use strict';
 // "Send to Language Study": copies chosen tracks into LEARNING/ at the storage
 // root, where the player's Language Study feature reads them. The plan goes
-// through the same review as Sync music (internal/sync, BuildStudy); the files
+// through the same review as the songs you send (internal/sync, BuildStudy); the files
 // it copies are recorded in the manifest, and the originals are only read.
 
 // studyBtn is a small button; getPaths returns the track paths (relative to the
 // storage root) it stands for.
 function studyBtn(getPaths, label) {
-  const go = async e => {
-    e.stopPropagation();
-    e.preventDefault();
+  const go = async () => {
     const paths = getPaths().filter(Boolean);
     if (!paths.length) return;
     try {
@@ -18,8 +16,7 @@ function studyBtn(getPaths, label) {
       showScreen('sync');
     } catch (err) { alert(msg(err)); }
   };
-  return h('span', { class: 'x study-btn', role: 'button', tabindex: '0', title: label || 'Send to Language Study', 'aria-label': label || 'Send to Language Study',
-    onclick: go, onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') go(e); } }, '🎓');
+  return h('button', { class: 'btn', type: 'button', title: label, onclick: go }, 'Language Study');
 }
 
 // studyReview draws a Language Study plan for confirmation. Nothing is copied before the button.
@@ -64,5 +61,5 @@ function learningCard(s) {
       h('div', { style: 'max-height:200px;overflow:auto' }, l.items.map(i => h('div', { class: 'pl', title: i.path },
         h('span', { class: 'pill' + (i.ours ? '' : ' mute') }, i.ours ? 'Songbindle' : 'Yours'), h('span', { style: 'overflow-wrap:anywhere' }, i.path), h('span', { class: 'num' }, bytes(i.size)))),
         l.more ? h('div', { class: 'note' }, '+ ' + fmt(l.more) + ' more') : null))
-      : h('div', { class: 'note' }, 'Nothing there yet. Use the 🎓 button in the Library or on a manual playlist to send tracks.'));
+      : h('div', { class: 'note' }, 'Nothing there yet. To send songs there, tick them under Music, On the player, or press Language Study on a playlist made by hand.'));
 }

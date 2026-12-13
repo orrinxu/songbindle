@@ -39,7 +39,9 @@ async function closeWizard(next) {
   obW = null;
   try { state.settings = await call('Settings'); } catch (e) { /* the screen shows its own error */ }
   syncUI.seeded = false;
+  pcDrop();
   renderNav();
+  dockKick();
   showScreen(next || state.screen);
 }
 
@@ -64,9 +66,9 @@ function obWelcome() {
     h('p', { class: 'ob-lead' }, 'Songbindle makes playlists for a Sony NW-A50-series player and copies your music to it. Five short steps set it up. You can skip any of them.'),
     h('div', { class: 'ob-two' },
       h('div', { class: 'card ob-box' }, h('span', { class: 'label' }, 'What it does'),
-        h('ul', null, ['Smart playlists from rules, and manual playlists you arrange yourself',
-          'Sync: copy your PC music folders to the player, after a review',
-          'Preview any track before it goes on the player',
+        h('ul', null, ['Playlists that fill themselves by a rule, and ones you arrange by hand',
+          'Copy the albums you pick to the player',
+          'Play any track that is on the player, right in the window',
           'Lyrics and missing cover art, if you allow online lookups'].map(t => h('li', null, t)))),
       h('div', { class: 'card ob-box' }, h('span', { class: 'label' }, 'What it never does'),
         h('ul', null, ['Change your music files: tags and audio are never rewritten',
@@ -92,10 +94,10 @@ function obPlayer() {
     h('span', null, storageName(s) + (s.label ? ' (' + s.label + ')' : '') + ' · ' + s.root + ' · ' + fmt(s.tracks) + ' tracks'),
     s.root === state.root ? null : h('button', { class: 'btn', type: 'button', onclick: () => { chooseStorage(s.root); redo(); } }, 'Use this'))) :
     [h('div', { class: 'note', style: 'margin:0' }, 'No player found yet. Connect it over USB as a drive, then press Detect again, or pick its folder by hand.')];
-  const probe = h('div', { class: 'card ob-box' }, h('span', { class: 'label' }, 'Format probe'),
+  const probe = h('div', { class: 'card ob-box' }, h('span', { class: 'label' }, 'Playlist format check'),
     h('div', { class: 'note', style: 'margin:0' }, 'The firmware’s accepted playlist spelling is not known until it is tested. Songbindle writes ten test playlists and asks which ones play.'),
     h('div', { class: 'eng', style: 'grid-template-columns:1fr 1fr' },
-      [[false, 'Later', 'Run it from Format probe in the sidebar.'], [true, 'Right after setup', 'The last step will offer it first.']].map(([v, t, s]) =>
+      [[false, 'Later', 'You find it under Player, Playlist format.'], [true, 'Right after setup', 'The last step will offer it first.']].map(([v, t, s]) =>
         h('label', null, h('input', { type: 'radio', name: 'ob-probe', value: String(v), checked: W.probeNow === v, onchange: () => { W.probeNow = v; } }), h('span', null, h('b', null, t), h('small', null, s))))));
   return [
     h('p', { class: 'ob-lead' }, 'Connect the player over USB as a drive. Songbindle looks for a drive with a MUSIC folder.'),
@@ -115,7 +117,7 @@ function obLibrary() {
   };
   const pathIn = h('input', { type: 'text', id: 'ob-libpath', placeholder: 'Or type a folder path, e.g. D:/Music', 'aria-label': 'Library folder path', style: 'width:300px' });
   return [
-    h('p', { class: 'ob-lead' }, 'Choose the folders on this PC that hold your music. Sync reads them and copies them to the player. Nothing in them is changed.'),
+    h('p', { class: 'ob-lead' }, 'Choose the folders on this PC that hold your music. Songbindle reads them and copies what you pick to the player. Nothing in them is changed.'),
     status,
     h('div', { class: 'card ob-box' }, h('span', { class: 'label' }, 'Music folders on this PC'),
       W.libs.length ? W.libs.map(f => h('div', { class: 'pl lib-row', title: f.path },
@@ -125,7 +127,7 @@ function obLibrary() {
       h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px' },
         h('button', { class: 'btn pri', type: 'button', id: 'ob-libadd', onclick: run(() => call('AddLibraryFolder')) }, 'Add folder…'),
         pathIn, h('button', { class: 'btn', type: 'button', id: 'ob-libaddpath', onclick: run(() => { const v = pathIn.value.trim(); if (!v) throw 'Type a folder path first.'; return call('AddLibraryFolderPath', v); }) }, 'Add'))),
-    h('div', { class: 'card ob-box' }, h('span', { class: 'label' }, 'Sync defaults'),
+    h('div', { class: 'card ob-box' }, h('span', { class: 'label' }, 'When you send'),
       h('label', { class: 'opt' }, h('input', { type: 'checkbox', id: 'ob-rem', checked: W.remove, onchange: e => { W.remove = e.target.checked; } }),
         h('span', null, h('b', null, 'Remove from the player what is no longer on the PC'), h('small', null, 'Off is the safe choice. Only files Songbindle itself copied are ever removed.'))),
       h('label', { class: 'opt' }, h('input', { type: 'checkbox', id: 'ob-art', checked: W.art, onchange: e => { W.art = e.target.checked; } }),
@@ -166,12 +168,12 @@ function obOnline() {
   return [
     h('p', { class: 'ob-lead' }, 'Everything here is off until you switch it on. Nothing is sent anywhere otherwise.'),
     obService('Last.fm', sw('ob-sw-lastfm', lf.on, 'Last.fm', v => { lf.on = v; lf.touched = true; lf.result = null; }),
-      'artist names from your music, and your key, to ws.audioscrobbler.com. Only used by “From your taste” with the Last.fm engine. Turning this off removes a saved key from this computer.', lfExtra),
+      'artist names from your music, and your key, to ws.audioscrobbler.com. Only used for playlists from a song list, with the Last.fm engine. Turning this off removes a saved key from this computer.', lfExtra),
     obService('LRCLIB: lyrics', sw('ob-sw-lyrics', W.lyrics, 'LRCLIB lyrics', v => { W.lyrics = v; }),
       'artist, album and track names and the track length, to lrclib.net, when you fetch lyrics. No key.'),
     obService('MusicBrainz + Cover Art Archive: missing covers', sw('ob-sw-covers', W.covers, 'MusicBrainz and Cover Art Archive covers', v => { W.covers = v; }),
       'artist and album names, to musicbrainz.org and coverartarchive.org, when you fetch missing covers. No key.'),
-    h('div', { class: 'note' }, 'Lyrics and covers share one online switch in Settings: it is on if either is on here. You still choose what to fetch each time you sync. You can change all of this later in Settings.'),
+    h('div', { class: 'note' }, 'Lyrics and covers share one online switch in Settings: it is on if either is on here. You still choose what to fetch each time. You can change all of this later in Settings.'),
   ];
 }
 
@@ -180,21 +182,21 @@ function obDone() {
   const rows = [
     ['Player', c ? storageName(c) + ' (' + c.root + ')' : 'Not chosen yet'],
     ['Music folders', sv.libraryFolders && sv.libraryFolders.length ? sv.libraryFolders.length + ' on this PC' : 'None yet'],
-    ['Sync defaults', (sv.syncRemove ? 'Remove on sync: on' : 'Remove on sync: off') + ' · ' + (sv.syncArt ? 'Copy cover art: on' : 'Copy cover art: off')],
+    ['When you send', (sv.syncRemove ? 'Remove unticked songs: on' : 'Remove unticked songs: off') + ', ' + (sv.syncArt ? 'Copy cover art: on' : 'Copy cover art: off')],
     ['Last.fm', sv.lastfmKeySet ? 'On, key saved' : 'Off'],
     ['Lyrics (LRCLIB)', sv.onlineLookups && W.lyrics ? 'On' : 'Off'],
     ['Covers (MusicBrainz)', sv.onlineLookups && W.covers ? 'On' : 'Off'],
-    ['Format probe', W.probeNow ? 'Run it next' : 'Later'],
+    ['Playlist format check', W.probeNow ? 'Run it next' : 'Later'],
   ];
   const go = (screen) => () => closeWizard(screen);
   return [
     h('p', { class: 'ob-lead' }, 'Setup is finished. Everything can be changed in Settings, and “Run setup again” brings this back.'),
     h('div', { class: 'card ob-box', id: 'ob-summary' }, h('div', { class: 'kv' }, rows.flatMap(([k, v]) => [h('span', null, k), h('span', null, v)]))),
     h('div', { class: 'ob-next' },
-      W.probeNow && c ? h('button', { class: 'btn pri', type: 'button', onclick: go('probe') }, 'Run the format probe') : null,
-      h('button', { class: W.probeNow && c ? 'btn' : 'btn pri', type: 'button', id: 'ob-go-smart', onclick: go('smart') }, 'Build your first smart playlist'),
-      h('button', { class: 'btn', type: 'button', id: 'ob-go-sync', onclick: go('sync') }, 'Sync music'),
-      h('button', { class: 'btn', type: 'button', id: 'ob-go-device', onclick: go('device') }, 'Go to Device')),
+      W.probeNow && c ? h('button', { class: 'btn pri', type: 'button', onclick: go('probe') }, 'Check the playlist format') : null,
+      h('button', { class: W.probeNow && c ? 'btn' : 'btn pri', type: 'button', id: 'ob-go-smart', onclick: go('playlists') }, 'Make your first playlist'),
+      h('button', { class: 'btn', type: 'button', id: 'ob-go-sync', onclick: go('albums') }, 'Pick music to send'),
+      h('button', { class: 'btn', type: 'button', id: 'ob-go-device', onclick: go('device') }, 'See the player')),
   ];
 }
 

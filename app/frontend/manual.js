@@ -1,6 +1,7 @@
 'use strict';
-// Manual playlists: library on the left, one playlist on the right. Drag
-// tracks, albums or artists across to add; drag rows to reorder. Every change
+// A playlist made by hand, drawn inside the Playlists screen: the songs, and on
+// demand the player's library beside them. Drag tracks, albums or artists across
+// to add; drag rows to reorder. Every change
 // is saved by the Go side at once (internal/manual enforces the 999 limit and
 // the one-storage rule); this file only draws what comes back.
 
@@ -32,7 +33,7 @@ function libArtist(a, open, add) {
     h('button', { class: 't grow-btn', type: 'button', 'aria-expanded': String(!!open), onclick: () => {
       const show = body.hidden; if (show) build();
       body.hidden = !show; arrow.textContent = show ? '▾' : '▸';
-    } }, arrow, h('b', { class: 'grow' }, a.name), h('span', { class: 'tw' }, a.albums.length + (a.albums.length === 1 ? ' album' : ' albums') + ' · ' + a.trackCount)),
+    } }, arrow, h('b', { class: 'grow' }, a.name), h('span', { class: 'tw' }, a.trackCount + (a.trackCount === 1 ? ' song' : ' songs'))),
     h('button', { class: 'add', type: 'button', title: 'Add every track by ' + a.name, 'aria-label': 'Add every track by ' + a.name, onclick: () => add(all) }, '+'));
   return h('div', null, row, body);
 }
@@ -64,41 +65,43 @@ function libAlbum(al, add) {
   return h('div', null, row, body);
 }
 
-async function viewManual(main, live) {
-  const c0 = current();
-  const wr = h('button', { class: 'btn led', type: 'button', onclick: () => showScreen('write') }, 'Review and write…');
-  const { content } = frame(main, 'Manual playlists', storagePicker(() => showScreen('manual')), wr);
-  if (needStorage(content)) return;
-  content.classList.add('fill');
-  content.append(busy('Reading tags from ' + fmt(c0.tracks) + ' tracks.'));
-  await call('ScanLibrary', state.root, false);
-  let list = (await call('ManualList', state.root)) || [];
-  if (!live()) return;
-  if (!list.some(p => p.id === state.manualId)) state.manualId = list.length ? list[0].id : '';
-  let view = state.manualId ? await call('ManualGet', state.root, state.manualId) : null;
-  if (!live()) return;
+// manualPanel draws the playlist state.manualId into host. hooks.changed runs
+// after every saved change, hooks.gone after a delete.
+async function manualPanel(host, live, hooks) {
+  const my = state.manualId;
+  let view = await call('ManualGet', state.root, my);
+  const stale = () => !live() || state.manualId !== my || pl.kind !== 'manual';
+  if (stale()) return;
+  if (!view.entries.length) state.manualAdd = true; // an empty playlist starts with the library open
 
-  const notice = h('div', { class: 'note', style: 'margin:0', role: 'status', id: 'mnotice' });
-  const warn = e => { notice.className = 'err'; notice.style.margin = '0'; notice.setAttribute('role', 'alert'); notice.textContent = msg(e); };
-  const info = t => { notice.className = 'note'; notice.style.margin = '0'; notice.setAttribute('role', 'status'); notice.textContent = t; };
+  const notice = h('div', { class: 'note', role: 'status', id: 'mnotice' });
+  const warn = e => { notice.className = 'err'; notice.setAttribute('role', 'alert'); notice.textContent = msg(e); };
+  const info = t => { notice.className = 'note'; notice.setAttribute('role', 'status'); notice.textContent = t; };
 
-  const search = h('input', { type: 'search', placeholder: 'Search artist, album or track', 'aria-label': 'Search the library', style: 'width:100%' });
+  const search = h('input', { type: 'search', placeholder: 'Find songs on the player', 'aria-label': 'Search the player’s songs' });
   const tree = h('div', { class: 'tree', id: 'mtree' });
-  const left = h('div', { class: 'col', style: 'min-width:0' },
-    h('span', { class: 'label' }, 'Library · ' + storageName(c0)), search, h('div', { class: 'card lib' }, tree));
-  const right = h('div', { class: 'col', style: 'min-width:0' });
-  content.replaceChildren(h('div', { class: 'two', style: 'grid-template-columns:1fr 1fr' }, left, right));
+  const left = h('div', { class: 'col m-lib', hidden: !state.manualAdd }, h('label', { class: 'find' }, icon('find', 18), search), tree);
+  const right = h('div', { class: 'col m-list' });
+  const headBox = h('div', { class: 'col m-head' });
+  host.replaceChildren(headBox, h('div', { class: 'm-two' + (state.manualAdd ? ' adding' : '') }, left, right));
 
   const guard = async fn => { try { return await fn(); } catch (e) { warn(e); return null; } };
-  const refreshList = async () => { list = (await call('ManualList', state.root)) || []; };
-  const apply = v => { view = v; state.manualId = v.id; };
+  const apply = v => { view = v; };
 
   async function add(paths, at) {
-    if (!view) { warn('Make a playlist first (+ New), then add tracks to it.'); return; }
     const r = await guard(() => call('ManualAdd', state.root, view.id, at == null ? -1 : at, paths));
     if (!r) return;
-    apply(r.view); await refreshList();
-    info(r.added + (r.added === 1 ? ' track' : ' tracks') + ' added' + (r.dup ? ', ' + r.dup + ' already in the playlist' : '') + '. Saved.');
+    apply(r.view);
+    info(r.added + (r.added === 1 ? ' song' : ' songs') + ' added' + (r.dup ? ', ' + r.dup + ' already in the playlist' : '') + '. Saved.');
+    drawRight(); hooks.changed();
+  }
+
+  let built = false;
+  async function openLibrary(on) {
+    state.manualAdd = on;
+    left.hidden = !on;
+    left.parentNode.classList.toggle('adding', on);
+    if (on && !built) { built = true; await runSearch(); }
     drawRight();
   }
 
@@ -106,45 +109,35 @@ async function viewManual(main, live) {
   async function runSearch() {
     const q = search.value.trim();
     const artists = (await call('Library', state.root, q)) || [];
-    if (!live()) return;
+    if (stale()) return;
     tree.replaceChildren(...(artists.length ? artists.map(a => libArtist(a, q && artists.length <= 8, p => add(p))) : [h('div', { class: 'empty' }, q ? 'Nothing matches.' : 'No music found.')]));
   }
   search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(runSearch, 200); });
 
   function drawRight() {
-    const sel = h('select', { id: 'mpick', 'aria-label': 'Playlist', onchange: async e => {
-      state.manualId = e.target.value; view = await guard(() => call('ManualGet', state.root, state.manualId)); drawRight();
-    } }, list.length ? list.map(p => h('option', { value: p.id, selected: p.id === state.manualId }, p.name)) : [h('option', { value: '' }, '(no playlists yet)')]);
-    const newBtn = h('button', { class: 'btn', type: 'button', id: 'mnew', onclick: async () => {
-      const name = prompt('Name of the new playlist');
-      if (!name) return;
-      const v = await guard(() => call('ManualCreate', state.root, name));
-      if (v) { apply(v); await refreshList(); info('Created “' + v.name + '”.'); drawRight(); }
-    } }, '+ New');
-    const studyAll = view ? studyBtn(() => view.entries.filter(e => e.path && !e.missing).map(e => e.path), 'Send this playlist to Language Study') : null;
-    const renameBtn = h('button', { class: 'btn', type: 'button', disabled: !view, onclick: async () => {
-      const name = prompt('New name', view.name);
-      if (!name || name === view.name) return;
+    const studyAll = studyBtn(() => view.entries.filter(e => e.path && !e.missing).map(e => e.path), 'Send this playlist to Language Study');
+    const rename = async e => {
+      const name = e.target.value.trim();
+      if (!name || name === view.name) { e.target.value = view.name; return; }
       const v = await guard(() => call('ManualRename', state.root, view.id, name));
-      if (v) { apply(v); await refreshList(); info('Renamed. The file on the player is renamed when you write.'); drawRight(); }
-    } }, 'Rename');
-    const delBtn = h('button', { class: 'btn', type: 'button', disabled: !view, onclick: async () => {
+      if (v) { apply(v); info('Renamed. The file on the player is renamed when you send.'); hooks.changed(); } else e.target.value = view.name;
+    };
+    const nameIn = h('input', { type: 'text', class: 'title-in', id: 'mname', 'aria-label': 'Name of the playlist', value: view.name, onchange: rename, onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } });
+    const delBtn = h('button', { class: 'btn line', type: 'button', id: 'mdel', onclick: async () => {
       if (!confirm('Delete the playlist “' + view.name + '”? A copy already written to the player stays there.')) return;
       const ok = await guard(async () => { await call('ManualDelete', view.id); return true; });
-      if (ok) { await refreshList(); state.manualId = list.length ? list[0].id : ''; view = state.manualId ? await call('ManualGet', state.root, state.manualId) : null; info('Deleted.'); drawRight(); }
+      if (ok) { state.manualId = ''; hooks.gone(); }
     } }, 'Delete');
-    const importBtn = h('button', { class: 'btn', type: 'button', id: 'mimport', onclick: () => showImport() }, 'Import from player…');
+    const addBtn = h('button', { class: state.manualAdd ? 'btn line' : 'btn pri', type: 'button', id: 'madd', 'aria-pressed': String(!!state.manualAdd), onclick: () => openLibrary(!state.manualAdd) }, state.manualAdd ? 'Done adding' : 'Add songs');
 
     const n = view ? view.count : 0, max = view ? view.max : 999;
-    const counter = h('span', { class: 'pill' + (n >= max ? ' warn' : ' mute'), id: 'mcount', 'aria-live': 'polite' }, n + ' / ' + max);
+    const counter = h('span', { class: n >= max ? 'pill warn' : 'note', id: 'mcount', 'aria-live': 'polite' }, n + ' of ' + max + ' songs');
     const rowsBox = h('div', { class: 'mlist', id: 'mlist' });
-    const card = h('div', { class: 'card mcard' },
-      h('div', { class: 'gh' }, h('b', null, view ? view.name : 'No playlist'), view && view.origin ? h('span', { class: 'pill mute' }, view.origin === 'import' ? 'imported copy' : 'from taste') : null, h('span', { class: 'sp' }),
-        view && playable().length ? Preview.listButton(() => playable(), view.name) : null, counter), rowsBox);
+    headBox.replaceChildren(h('div', { class: 'row' }, nameIn, delBtn, addBtn),
+      h('div', { class: 'row' }, counter, view.origin ? h('span', { class: 'note' }, view.origin === 'import' ? 'A copy of a playlist from the player' : 'Made from a song list') : null, h('span', { class: 'sp' }), playable().length ? studyAll : null, playable().length ? Preview.listButton(() => playable(), view.name) : null));
 
-    if (!view) rowsBox.append(h('div', { class: 'empty' }, 'Make a playlist with + New, then drag tracks or albums here.'));
-    else if (!view.entries.length) rowsBox.append(h('div', { class: 'empty', id: 'mempty' }, 'Drag tracks, albums or artists from the library, or press + beside them.'));
-    if (view) view.entries.forEach((e, i) => rowsBox.append(entryRow(e, i)));
+    if (!view.entries.length) rowsBox.append(h('div', { class: 'empty', id: 'mempty' }, 'Drag songs, albums or artists here, or press + beside them.'));
+    view.entries.forEach((e, i) => rowsBox.append(entryRow(e, i)));
 
     const place = (ev, rowEl) => { // insertion index for a drop on rowEl
       const r = rowEl.getBoundingClientRect();
@@ -169,20 +162,19 @@ async function viewManual(main, live) {
         const to = ins > p.move ? ins - 1 : ins;
         if (to === p.move) return;
         const v = await guard(() => call('ManualMove', state.root, view.id, p.move, to));
-        if (v) { apply(v); info('Moved. Saved.'); drawRight(); }
+        if (v) { apply(v); info('Moved. Saved.'); drawRight(); hooks.changed(); }
       } else if (p.paths) add(p.paths, ins);
     });
 
+    const top = right.querySelector('.mlist') ? right.querySelector('.mlist').scrollTop : 0;
     right.replaceChildren(...[
-      h('span', { class: 'label' }, 'Playlist · ' + storageName(c0)),
-      h('div', { class: 'plist' }, sel, newBtn, renameBtn, delBtn, importBtn, studyAll),
-      h('div', { id: 'mimp' }),
-      card,
+      rowsBox,
       view && view.unresolved ? h('div', { class: 'warnbox', role: 'status' }, h('span', { class: 'led warn', style: 'margin-top:6px' }),
         h('div', null, h('b', null, view.unresolved + ' line' + (view.unresolved === 1 ? '' : 's') + ' of the original could not be found on this storage.'),
           h('div', { style: 'color:var(--ink2)' }, 'They stay in the list, marked in red, and are not written. Remove them with × when you have looked at them.'))) : null,
       n >= max ? h('div', { class: 'warnbox', role: 'alert' }, h('span', { class: 'led warn', style: 'margin-top:6px' }), h('div', null, 'The player holds ' + max + ' tracks per playlist. Remove some before adding more.')) : null,
       notice].filter(Boolean));
+    rowsBox.scrollTop = top;
   }
 
   // Entries that can be previewed: a file on the drive, not an unmatched line.
@@ -192,39 +184,34 @@ async function viewManual(main, live) {
     const row = h('div', { class: 'mrow' + (e.missing ? ' lost' : ''), draggable: 'true', 'data-i': String(i) });
     row.addEventListener('dragstart', ev => dragSet(ev, { move: i }));
     row.addEventListener('dragend', () => { dragPayload = null; });
-    const act = async (fn, okText) => { const v = await guard(fn); if (v) { apply(v); await refreshList(); if (okText) info(okText); drawRight(); } };
+    const act = async (fn, okText) => { const v = await guard(fn); if (v) { apply(v); if (okText) info(okText); drawRight(); hooks.changed(); } };
     row.append(
       h('span', { class: 'g', 'aria-hidden': 'true' }, '⋮⋮'),
       h('span', { class: 'num', style: 'color:var(--ink2);width:30px' }, i + 1),
       e.path === '' || e.missing ? null : Preview.button(e, playable(), playable().indexOf(e), view.name),
       e.path === '' ? h('span', { class: 'tt', title: e.raw }, h('b', null, e.raw), ' ', h('span', { class: 'pill warn' }, 'Not found'))
-        : h('span', { class: 'tt', title: e.path }, h('b', null, e.title), ' ', h('span', { style: 'color:var(--ink2)' }, [e.artist, e.album].filter(Boolean).join(' · ')), e.missing ? h('span', { class: 'pill warn', style: 'margin-left:6px' }, 'Not on drive') : null),
+        : h('span', { class: 'tt', title: e.path }, h('b', null, e.title), ' ', h('span', { style: 'color:var(--ink2)' }, [e.artist, e.album].filter(Boolean).join(', ')), e.missing ? h('span', { class: 'pill warn', style: 'margin-left:6px' }, 'Not on drive') : null),
       h('button', { class: 'x mv', type: 'button', 'aria-label': 'Move ' + (i + 1) + ' up', disabled: i === 0, onclick: () => act(() => call('ManualMove', state.root, view.id, i, i - 1)) }, '↑'),
       h('button', { class: 'x mv', type: 'button', 'aria-label': 'Move ' + (i + 1) + ' down', disabled: i === view.entries.length - 1, onclick: () => act(() => call('ManualMove', state.root, view.id, i, i + 1)) }, '↓'),
       h('button', { class: 'x', type: 'button', 'aria-label': 'Remove ' + (i + 1), onclick: () => act(() => call('ManualRemove', state.root, view.id, i), 'Removed. Saved.') }, '×'));
     return row;
   }
 
-  async function showImport() {
-    const box = document.getElementById('mimp');
-    if (box.firstChild) { box.replaceChildren(); return; }
-    await refreshStorages();
-    const s = current();
-    const found = (s ? s.playlists : []).filter(p => !p.owned);
-    box.replaceChildren(h('div', { class: 'card', style: 'padding:6px 0' },
-      h('div', { class: 'gh' }, h('b', null, 'Playlists on this player'), h('span', { class: 'sp' }), h('span', { class: 'note', style: 'margin:0' }, 'Importing makes a Songbindle copy. The original is never changed.')),
-      found.length ? found.map(p => h('div', { class: 'dl' },
-        h('span', { class: 'nm', title: p.rel }, p.name), h('span', { class: 'num' }, fmt(p.tracks) + ' lines'), h('span', { class: 'sp' }),
-        h('button', { class: 'btn', type: 'button', 'data-rel': p.rel, onclick: async () => {
-          const r = await guard(() => call('ManualImport', state.root, p.rel));
-          if (!r) return;
-          apply(r.view); await refreshList();
-          info('Imported “' + p.name.replace(/\.m3u8?$/i, '') + '” as “' + r.view.name + '”: ' + r.resolved + ' found' + (r.unresolved ? ', ' + r.unresolved + ' not found' : '') + (r.cut ? ', ' + r.cut + ' left out (limit 999)' : '') + '.');
-          drawRight();
-        } }, 'Import a copy')))
-        : h('div', { class: 'empty', style: 'padding:16px' }, 'No playlists that Songbindle did not write were found on this storage.')));
-  }
-
   drawRight();
-  await runSearch();
+  if (state.manualAdd) await openLibrary(true);
+}
+
+// manualImport lists the player's own playlists; taking one makes a copy.
+async function manualImport(host, live, done) {
+  await refreshStorages();
+  if (!live()) return;
+  const err = h('div', { class: 'err', role: 'alert', hidden: true });
+  const found = ((current() || {}).playlists || []).filter(p => !p.owned);
+  host.replaceChildren(h('h2', null, 'Playlists on the player'), h('p', { class: 'note' }, 'Importing makes a Songbindle copy. The original is never changed.'), err,
+    found.length ? h('div', { class: 'col', id: 'mimp', style: 'gap:0' }, found.map(p => h('div', { class: 'dl' },
+      h('span', { class: 'nm', title: p.rel }, p.name), h('span', { class: 'note' }, fmt(p.tracks) + ' lines'), h('span', { class: 'sp' }),
+      h('button', { class: 'btn line', type: 'button', 'data-rel': p.rel, onclick: async () => {
+        try { const r = await call('ManualImport', state.root, p.rel); state.manualAdd = false; done(r.view.id); } catch (e) { err.hidden = false; err.textContent = msg(e); }
+      } }, 'Import a copy'))))
+      : h('div', { class: 'empty' }, 'Songbindle made every playlist on this storage, or there are none.'));
 }

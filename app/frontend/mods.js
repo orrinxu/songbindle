@@ -29,7 +29,7 @@ async function viewMods(main, live) {
     } }, 'Back up wampy settings') : null;
     return h('div', { class: 'card mod', id: 'mod-' + m.id, style: 'padding:18px;display:flex;flex-direction:column;gap:10px' },
       h('div', { style: 'display:flex;gap:10px;align-items:center;flex-wrap:wrap' },
-        h('h3', { style: 'margin:0;font:400 22px var(--f-disp)' }, m.name), h('span', { class: 'note', style: 'margin:0' }, 'by ' + m.author), h('span', { class: 'sp' }), badge(m)),
+        h('h3', { style: 'margin:0;font:600 20px var(--f-disp)' }, m.name), h('span', { class: 'note', style: 'margin:0' }, 'by ' + m.author), h('span', { class: 'sp' }), badge(m)),
       h('div', null, modLink(m.link)),
       h('div', null, h('span', { class: 'label' }, 'What it is'), h('div', null, m.what)),
       h('div', null, h('span', { class: 'label' }, 'What it does'), h('div', null, m.does)),
@@ -41,7 +41,7 @@ async function viewMods(main, live) {
   };
   const f = v.firmware;
   const fw = h('div', { class: 'card mod', id: 'mod-firmware', style: 'padding:18px;display:flex;flex-direction:column;gap:8px' },
-    h('h3', { style: 'margin:0;font:400 22px var(--f-disp)' }, f.title),
+    h('h3', { style: 'margin:0;font:600 20px var(--f-disp)' }, f.title),
     h('div', null, f.text),
     h('div', { class: 'mod-bad' }, h('b', { 'aria-label': 'Warning' }, '✗ '), f.warning),
     h('div', null, modLink(f.link, f.linkLabel)),

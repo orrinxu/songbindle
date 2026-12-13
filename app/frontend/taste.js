@@ -1,5 +1,5 @@
 'use strict';
-// "From your taste": seeds (a pasted list, a link to one of the person's own
+// "From a song list" (first called "From your taste"): seeds (a pasted list, a link to one of the person's own
 // Spotify playlists, an Exportify or YouTube Music CSV)
 // are matched against the music on the player. Offline: nothing leaves this
 // computer. Last.fm: only artist names are sent, with the person's own key.
@@ -28,7 +28,7 @@ async function viewTaste(main, live) {
   const T = tasteState;
   const send = h('button', { class: 'btn', type: 'button', id: 'tsend', disabled: true, title: 'See what would change on the player before anything is written' }, 'Review first');
   const writeNow = h('button', { class: 'btn pri', type: 'button', id: 'twrite', disabled: true }, 'Write to player');
-  const { content } = frame(main, 'From your taste', storagePicker(() => { T.proposals = null; T.wrote = null; showScreen('taste'); }), send, writeNow);
+  const { content } = frame(main, 'From a song list', storagePicker(() => { T.proposals = null; T.wrote = null; showScreen('taste'); }), send, writeNow);
   if (needStorage(content)) return;
   content.classList.add('fill');
   content.style.gap = '14px';
@@ -125,14 +125,14 @@ async function viewTaste(main, live) {
           s.link ? h('button', { class: 'btn', type: 'button', onclick: () => openExternal(s.link) }, 'Open in Spotify') : null,
           // Spotify's rules: its playlist and track names are always shown with its full logo and a link back.
           s.kind === 'spotify' ? h('span', { class: 'splogo', role: 'img', 'aria-label': 'Songs supplied by Spotify' }) : null));
-    }) : [h('div', { class: 'empty', style: 'padding:20px' }, 'No seeds yet. Paste a tracklist or import a CSV.')]));
+    }) : [h('div', { class: 'empty', style: 'padding:20px' }, 'No lists yet. Paste a tracklist or import a CSV.')]));
   }
 
   function drawSuggestions() {
     const build = h('button', { class: 'btn led', type: 'button', id: 'tbuild', disabled: !T.seeds.length, onclick: run }, T.engine === 'lastfm' ? 'Ask Last.fm and build' : 'Build from what I own');
     const tags = T.engine === 'lastfm' ? h('label', { class: 'chk', style: 'gap:6px' }, h('input', { type: 'checkbox', id: 'ttags', checked: T.useTags, onchange: e => { T.useTags = e.target.checked; } }), 'Add Last.fm tags to the reason') : null;
     const keyMissing = T.engine === 'lastfm' && state.settings && !state.settings.lastfmKeySet;
-    const head = h('div', { style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, h('span', { class: 'label' }, 'Suggested playlists'), h('span', { class: 'sp' }), tags, build);
+    const head = h('div', { style: 'display:flex;gap:12px;align-items:center;flex-wrap:wrap' }, h('span', { class: 'label' }, 'Playlists it can make'), h('span', { class: 'sp' }), tags, build);
     const body = [];
     if (keyMissing) body.push(h('div', { class: 'warnbox', role: 'alert' }, h('span', { class: 'led warn', style: 'margin-top:6px' }), h('div', null, 'The Last.fm engine needs your own API key. ',
       h('button', { class: 'btn', type: 'button', onclick: () => showScreen('settings') }, 'Open Settings'))));
@@ -151,7 +151,7 @@ async function viewTaste(main, live) {
     const shown = p.tracks.slice(0, 5);
     return h('div', { class: 'card res', 'data-kind': p.kind },
       h('div', { style: 'padding:12px 14px 6px' },
-        h('div', { style: 'display:flex;gap:10px;align-items:baseline' }, on, h('h4', { style: 'margin:0;font:400 18px var(--f-disp)' }, p.name), h('span', { class: 'sp' }), h('span', { class: 'pill' }, p.total + ' tracks')),
+        h('div', { style: 'display:flex;gap:10px;align-items:baseline' }, on, h('h4', { style: 'margin:0;font:600 17px var(--f-disp)' }, p.name), h('span', { class: 'sp' }), h('span', { class: 'pill' }, p.total + ' tracks')),
         h('div', { class: 'note because', style: 'margin:2px 0 0' }, p.because)),
       shown.map((t, j) => h('div', { class: 'rt' }, Preview.button(t, p.tracks, j, p.name), h('span', { class: 'pill' }, 'On player'), h('b', null, t.title), h('span', { style: 'color:var(--ink2)' }, t.artist))),
       p.missing && p.missing.length ? p.missing.slice(0, 3).map(m => h('div', { class: 'rt miss' }, h('span', { class: 'pill mute' }, 'Not on your player'), h('b', null, m.title), h('span', null, m.artist))) : null,
@@ -185,11 +185,12 @@ async function viewTaste(main, live) {
       if (r.written.length) parts.push('Written to the player: ' + quoted(r.written) + '.');
       if (r.replaced.length) parts.push('Replaced its earlier version: ' + quoted(r.replaced) + '.');
       if (r.same.length) parts.push('Already on the player: ' + quoted(r.same) + '.');
-      if (r.refused.length) parts.push('Not written: ' + quoted(r.refused) + '. The player already has a playlist with that name that Songbindle did not make. Rename yours under Manual playlists.');
+      if (r.refused.length) parts.push('Not written: ' + quoted(r.refused) + '. The player already has a playlist with that name that Songbindle did not make. Rename yours on the Playlists screen.');
       if (on) parts.push('Eject the player and let it rebuild its database.');
-      if (on && !state.styleSet) parts.push('The playlist format is not verified yet: run the Format probe if the player does not show it.');
+      if (on && !state.styleSet) parts.push('The playlist format is not verified yet: run the check under Player, Playlist format, if the player does not show it.');
       T.wrote = { text: parts.join(' '), bad: r.refused.length > 0 };
     } catch (e) { T.wrote = { text: msg(e), bad: true }; }
+    dockPlaylists();
     if (live()) { drawSuggestions(); sugBox.scrollTop = 0; }
   });
 
@@ -201,14 +202,14 @@ async function viewTaste(main, live) {
 
   function drawAll() { drawSeeds(); drawSuggestions(); }
 
-  content.replaceChildren(eng, privacy,
-    h('div', { style: 'display:grid;grid-template-columns:360px 1fr;gap:22px;flex:1;min-height:0' },
+  content.replaceChildren(h('div', null, h('button', { class: 'lnk', type: 'button', id: 'tback', onclick: () => showScreen('playlists') }, 'Back to your playlists')), eng, privacy,
+    h('div', { style: 'display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:22px;flex:1;min-height:0' },
       h('div', { class: 'col', style: 'overflow:auto' },
-        h('span', { class: 'label' }, 'Sources'),
+        h('span', { class: 'label' }, 'Songs you like'),
         h('div', { class: 'field' }, paste, h('div', { style: 'display:flex;gap:8px;align-items:center' }, addText,
           h('button', { class: 'btn', type: 'button', id: 'tchoose', onclick: () => file.click() }, 'Import a CSV…'), file), notice),
         h('div', { class: 'note', style: 'margin:0' }, 'Plain list: Artist - Title per line. CSV: an Exportify export, or the “music library songs” file from Google Takeout for YouTube Music. A Spotify playlist link works for your own playlists once Spotify is connected in Settings.'),
-        h('span', { class: 'label' }, 'Teach it · your seeds'), seedsBox),
+        h('span', { class: 'label' }, 'Your lists'), seedsBox),
       sugBox));
   await refreshStats();
   drawAll();

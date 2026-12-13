@@ -39,9 +39,9 @@ func main() {
 	}
 	err := wails.Run(&options.App{
 		Title:       "Songbindle",
-		Width:       1180,
-		Height:      780,
-		MinWidth:    980,
+		Width:       1280,
+		Height:      840,
+		MinWidth:    1080,
 		MinHeight:   640,
 		AssetServer: &assetserver.Options{Assets: assets, Handler: app.Media()}, // /media/<id>: preview audio
 		OnStartup:   func(c context.Context) { ctx = c; app.Startup(c) },

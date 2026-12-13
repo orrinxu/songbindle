@@ -1,5 +1,5 @@
 'use strict';
-// "Library manager": the PC library and the player's files in one browser
+// Music, Songs and On the player: the PC library and the player's files in one browser
 // (Artist and Album columns, a sortable table, a side panel). On the PC view a
 // tick means "send to the player" and is saved as the selection Sync music uses.
 // On the player view a tick means "delete from the player", with a confirmation.
@@ -8,8 +8,8 @@
 
 const LM_ROW = 28;
 const lm = {
-  mode: 'pc', rows: [], sorted: [], sel: new Set(), del: new Set(), stale: [],
-  sortKey: '', sortDir: 1, q: '', artist: null, album: null, focus: null, infoSeq: 0, saveTimer: 0,
+  mode: 'pc', rows: [], sorted: [], del: new Set(),
+  sortKey: '', sortDir: 1, q: '', artist: null, album: null, focus: null, infoSeq: 0,
 };
 
 const LM_COLS = [
@@ -70,34 +70,32 @@ function lmSort() {
   });
 }
 
-const lmTicks = () => (lm.mode === 'pc' ? lm.sel : lm.del);
+const lmTicks = () => (lm.mode === 'pc' ? pc.sel : lm.del);
 
-async function viewLibraryManager(main, live) {
-  const swc = h('div', { class: 'seg', role: 'group', 'aria-label': 'Which files' },
-    h('button', { type: 'button', class: lm.mode === 'pc' ? 'on' : '', onclick: () => { lm.mode = 'pc'; lmReset(); showScreen('pclib'); } }, 'PC library'),
-    h('button', { type: 'button', class: lm.mode === 'player' ? 'on' : '', onclick: () => { lm.mode = 'player'; lmReset(); showScreen('pclib'); } }, 'On the player'));
-  const { content } = frame(main, lm.mode === 'pc' ? 'Library manager: PC' : 'Library manager: on the player', swc,
-    lm.mode === 'player' ? storagePicker(() => { lmReset(); showScreen('pclib'); }) : null);
+const viewSongs = (main, live) => viewFiles(main, live, 'pc');
+const viewOnPlayer = (main, live) => viewFiles(main, live, 'player');
+
+async function viewFiles(main, live, mode) {
+  if (lm.mode !== mode) { lm.mode = mode; lmReset(); }
+  const { content } = frame(main, 'Music');
   content.classList.add('fill');
-  if (lm.mode === 'player' && needStorage(content)) return;
-  content.append(busy(lm.mode === 'pc' ? 'Reading the tags of your PC library. A big library takes a minute the first time.' : 'Reading the player'));
   let data;
-  try {
-    data = lm.mode === 'pc' ? await call('PcLibrary', state.root || '', !!lm.rescan) : await call('PlayerLibrary', state.root, !!lm.rescan);
-  } catch (e) {
-    if (!live()) return;
-    content.replaceChildren(h('div', { class: 'err', role: 'alert' }, msg(e)),
-      h('button', { class: 'btn', type: 'button', onclick: () => showScreen('settings') }, 'Open Settings'), ' ',
-      h('button', { class: 'btn', type: 'button', onclick: () => showScreen('pclib') }, 'Try again'));
-    return;
-  }
-  lm.rescan = false;
-  if (!live()) return;
-  if (lm.mode === 'pc') {
-    lm.rows = data.tracks.map(r => lmNorm(r, 'pc'));
-    lm.sel = new Set(data.tracks.filter(t => t.selected).map(t => t.rel.toLowerCase()));
-    lm.stale = data.stale || [];
+  if (mode === 'pc') {
+    data = await pcGate(content, live);
+    if (!data) return;
+    lm.rows = pc.rows;
   } else {
+    if (needStorage(content)) return;
+    content.append(busy('Reading the player. A big library takes a minute the first time.'));
+    try { data = await call('PlayerLibrary', state.root, !!lm.rescan); } catch (e) {
+      if (live()) content.replaceChildren(h('div', { class: 'err', role: 'alert' }, msg(e)), h('button', { class: 'btn', type: 'button', onclick: () => showScreen('onplayer') }, 'Try again'));
+      return;
+    }
+    const first = !state.scanned.has(state.root) || lm.rescan;
+    state.scanned.add(state.root);
+    if (first) dockPlaylists();
+    lm.rescan = false;
+    if (!live()) return;
     lm.rows = (data || []).map(r => lmNorm(r, 'player'));
     lm.del = new Set();
   }
@@ -107,23 +105,30 @@ async function viewLibraryManager(main, live) {
 function lmReset() { lm.artist = null; lm.album = null; lm.focus = null; lm.q = ''; lm.sortKey = ''; lm.sortDir = 1; }
 
 function lmDraw(content, data, live) {
-  const pc = lm.mode === 'pc';
+  const isPc = lm.mode === 'pc';
   lmSort();
 
-  const search = h('input', { type: 'search', id: 'lm-search', placeholder: 'Search every column', 'aria-label': 'Search every column', style: 'width:260px', value: lm.q });
+  const search = h('input', { type: 'search', id: 'lm-search', placeholder: 'Search every column', 'aria-label': 'Search every column', style: 'width:200px', value: lm.q });
   const count = h('span', { class: 'note', style: 'margin:0', id: 'lm-count', role: 'status' });
   const saved = h('span', { class: 'note', style: 'margin:0', id: 'lm-saved', role: 'status' });
   const allBtn = h('button', { class: 'btn', type: 'button', id: 'lm-all' }, 'Select all');
   const noneBtn = h('button', { class: 'btn', type: 'button', id: 'lm-none' }, 'Select none');
-  const rescan = h('button', { class: 'btn', type: 'button', onclick: () => { lm.rescan = true; showScreen('pclib'); } }, pc ? 'Read the PC folders again' : 'Read the player again');
-  const delBtn = pc ? null : h('button', { class: 'btn pri', type: 'button', id: 'lm-delete', disabled: true }, 'Delete from player…');
-  const bar = h('div', { class: 'lm-bar' }, search, allBtn, noneBtn, count, h('span', { class: 'sp' }), saved, rescan, delBtn);
+  const rescan = h('button', { class: 'btn', type: 'button', title: isPc ? 'Look in your music folders for new files' : 'Read the player again', onclick: async () => {
+    if (!isPc) { lm.rescan = true; showScreen('onplayer'); return; }
+    content.replaceChildren(busy('Reading your music folders again'));
+    try { await pcLoad(true); } catch (e) { pcDrop(); }
+    if (live()) showScreen('songs');
+  } }, 'Read again');
+  const studyB = isPc ? null : h('button', { class: 'btn', type: 'button', id: 'lm-study', disabled: true, title: 'Copy the ticked songs to the player’s Language Study folder', onclick: async () => {
+    try { syncUI.study = await call('StudyPlan', state.root, lm.rows.filter(r => lm.del.has(r.k)).map(r => r.id)); showScreen('sync'); } catch (e) { alert(msg(e)); }
+  } }, 'Language Study');
+  const delBtn = isPc ? null : h('button', { class: 'btn pri', type: 'button', id: 'lm-delete', disabled: true }, 'Delete from player…');
+  const bar = h('div', { class: 'lm-bar' }, search, allBtn, noneBtn, count, h('span', { class: 'sp' }), saved, rescan, studyB, delBtn);
 
   const notes = [];
-  if (pc && data.seeded) notes.push(h('div', { class: 'note', id: 'lm-seeded', style: 'margin:0 0 8px' }, 'First run: the tracks already on the player are ticked, so nothing changes on the player until you change the ticks. New music on the PC starts unticked.'));
-  if (pc && data.noSelection) notes.push(h('div', { class: 'note', style: 'margin:0 0 8px' }, 'No player is connected, so there is no selection to start from. The first change you make saves one.'));
-  if (pc && data.problems) notes.push(h('div', { class: 'note', style: 'margin:0 0 8px' }, fmt(data.problems) + ' file' + (data.problems === 1 ? ' has' : 's have') + ' no readable tags and ' + (data.problems === 1 ? 'is' : 'are') + ' listed by file name.'));
-  if (!pc) notes.push(h('div', { class: 'note', style: 'margin:0 0 8px' }, 'Every audio file Songbindle finds on this storage, including music that was already there. Tick files and use Delete from player: a confirmation lists them first. Sync never deletes files Songbindle did not copy.'));
+  if (isPc) notes.push(...pcNotes(data));
+  if (isPc && data.problems) notes.push(h('div', { class: 'note', style: 'margin:0 0 8px' }, fmt(data.problems) + ' file' + (data.problems === 1 ? ' has' : 's have') + ' no readable tags and ' + (data.problems === 1 ? 'is' : 'are') + ' listed by file name.'));
+  if (!isPc) notes.push(h('div', { class: 'note', style: 'margin:0 0 8px' }, 'Every audio file Songbindle finds on this storage, including music that was already there. Tick some to delete them or to send them to Language Study; deleting lists them first and asks.'));
 
   // Browser: Artist and Album columns.
   const artBox = h('div', { class: 'lm-col', id: 'lm-artists', role: 'listbox', 'aria-label': 'Artists' });
@@ -132,11 +137,12 @@ function lmDraw(content, data, live) {
 
   // Table.
   const head = h('div', { class: 'lm-row lm-head', role: 'row' }, h('span', null), LM_COLS.map(([k, label]) => {
-    const t = !pc && k === 'flag' ? 'Songbindle' : label;
+    const t = !isPc && k === 'flag' ? 'Songbindle' : label;
     return h('button', { class: 'lm-th', type: 'button', 'data-k': k, onclick: () => { if (lm.sortKey === k) lm.sortDir = -lm.sortDir; else { lm.sortKey = k; lm.sortDir = 1; } lmSort(); refresh(); } }, t, ' ', h('span', { class: 'lm-arrow' }));
   }));
   const tbox = h('div', { class: 'lm-table', id: 'lm-table', role: 'table', 'aria-label': 'Tracks' }, head);
   const side = h('aside', { class: 'card lm-side', id: 'lm-side', 'aria-label': 'Track details' }, h('div', { class: 'empty', style: 'padding:20px' }, 'Click a track to see its picture and details.'));
+  side.hidden = true;
   const split = h('div', { class: 'lm-split' }, h('div', { class: 'card lm-tcard' }, tbox), side);
   content.replaceChildren(...notes, bar, browser, split);
 
@@ -155,8 +161,8 @@ function lmDraw(content, data, live) {
     const t = lmTicks();
     let bytes = 0, n = 0;
     for (const r of lm.rows) if (t.has(r.k)) { n++; bytes += r.size; }
-    count.textContent = (pc ? fmt(n) + ' of ' + fmt(lm.rows.length) + ' tracks ticked to send · ' : fmt(n) + ' of ' + fmt(lm.rows.length) + ' files ticked · ') + syncSize(bytes) +
-      ' · ' + fmt(lm.vis.length) + ' shown';
+    count.textContent = fmt(n) + ' of ' + fmt(lm.rows.length) + ' ticked, ' + syncSize(bytes) + (lm.vis.length === lm.rows.length ? '' : ', ' + fmt(lm.vis.length) + ' shown');
+    if (studyB) studyB.disabled = n === 0;
     if (delBtn) { delBtn.disabled = n === 0; delBtn.textContent = n ? 'Delete ' + fmt(n) + ' from player…' : 'Delete from player…'; }
   }
   lm.updateCount = updateCount;
@@ -165,16 +171,17 @@ function lmDraw(content, data, live) {
     lm.focus = r.k;
     tList.paint();
     const my = ++lm.infoSeq;
+    side.hidden = false;
     side.replaceChildren(busy('Reading the file'));
     let ti;
-    try { ti = pc ? await call('PcTrackInfo', r.id) : await call('PlayerTrackInfo', state.root, r.id); }
+    try { ti = isPc ? await call('PcTrackInfo', r.id) : await call('PlayerTrackInfo', state.root, r.id); }
     catch (e) { if (my === lm.infoSeq) side.replaceChildren(h('div', { class: 'err', role: 'alert' }, msg(e))); return; }
     if (my !== lm.infoSeq || !live()) return;
     lmSide(side, ti);
   }
 
-  allBtn.addEventListener('click', () => { const t = lmTicks(); lm.vis.forEach(r => t.add(r.k)); refresh(); if (pc) lmSaveSoon(); });
-  noneBtn.addEventListener('click', () => { const t = lmTicks(); lm.vis.forEach(r => t.delete(r.k)); refresh(); if (pc) lmSaveSoon(); });
+  allBtn.addEventListener('click', () => { const t = lmTicks(); lm.vis.forEach(r => t.add(r.k)); refresh(); if (isPc) pcChanged(); });
+  noneBtn.addEventListener('click', () => { const t = lmTicks(); lm.vis.forEach(r => t.delete(r.k)); refresh(); if (isPc) pcChanged(); });
   let timer = 0;
   search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(() => { lm.q = search.value; refresh(); }, 150); });
   if (delBtn) delBtn.addEventListener('click', () => lmConfirmDelete(live));
@@ -212,7 +219,7 @@ function lmGroupRow(g, isArtist, refresh) {
   const t = lmTicks();
   const sel = (isArtist ? lm.artist : lm.album) === g.key;
   const box = h('input', { type: 'checkbox', 'aria-label': (lm.mode === 'pc' ? 'Send ' : 'Delete ') + g.name, checked: g.on > 0 && g.on === g.rows.length, onclick: e => e.stopPropagation(),
-    onchange: e => { const on = e.target.checked; g.rows.forEach(r => (on ? t.add(r.k) : t.delete(r.k))); lm.refresh(); if (lm.mode === 'pc') lmSaveSoon(); } });
+    onchange: e => { const on = e.target.checked; g.rows.forEach(r => (on ? t.add(r.k) : t.delete(r.k))); lm.refresh(); if (lm.mode === 'pc') pcChanged(); } });
   box.indeterminate = g.on > 0 && g.on < g.rows.length;
   const row = h('div', { class: 'lm-g' + (sel ? ' on' : ''), role: 'option', 'aria-selected': String(sel), tabindex: '0',
     onclick: () => { if (isArtist) { lm.artist = g.key; lm.album = null; } else lm.album = g.key; lm.refresh(); } },
@@ -221,25 +228,14 @@ function lmGroupRow(g, isArtist, refresh) {
   return row;
 }
 
-// Saves the selection half a second after the last tick.
-function lmSaveSoon() {
-  clearTimeout(lm.saveTimer);
-  const saved = document.getElementById('lm-saved');
-  if (saved) saved.textContent = 'Saving…';
-  lm.saveTimer = setTimeout(async () => {
-    const paths = lm.rows.filter(r => lm.sel.has(r.k)).map(r => r.id).concat(lm.stale);
-    try { await call('PcSaveSelection', paths); if (saved) saved.textContent = 'Selection saved'; } catch (e) { if (saved) saved.textContent = 'Not saved: ' + msg(e); }
-  }, 500);
-}
-
 function lmTrackRow(r, showInfo) {
   const t = lmTicks();
   const box = h('input', { type: 'checkbox', 'aria-label': (lm.mode === 'pc' ? 'Send ' : 'Delete ') + (r.title || r.id), checked: t.has(r.k), onclick: e => e.stopPropagation(),
-    onchange: e => { if (e.target.checked) t.add(r.k); else t.delete(r.k); lm.refresh(); if (lm.mode === 'pc') lmSaveSoon(); } });
+    onchange: e => { if (e.target.checked) t.add(r.k); else t.delete(r.k); lm.refresh(); if (lm.mode === 'pc') pcChanged(); } });
   const flag = lm.mode === 'pc' ? (r.flag ? 'yes' : 'no') : (r.flag ? 'yes' : 'other');
   const cell = (v, cls) => h('span', { class: cls || '', title: typeof v === 'string' ? v : null }, v);
   const el = h('div', { class: 'lm-row' + (lm.focus === r.k ? ' on' : ''), role: 'row', title: r.id, onclick: () => showInfo(r) },
-    box, cell(r.title || r.id), cell(r.artist), cell(r.album), cell(r.year || '', 'num'), cell(r.trackNo || '', 'num'), cell(r.discNo || '', 'num'), cell(r.genre),
+    box, lm.mode === 'pc' ? cell(r.title || r.id) : h('span', { title: r.title }, Preview.button({ path: r.id, title: r.title, artist: r.artist }, lm.vis.map(v => ({ path: v.id, title: v.title, artist: v.artist })), lm.vis.indexOf(r), 'On the player'), r.title || r.id), cell(r.artist), cell(r.album), cell(r.year || '', 'num'), cell(r.trackNo || '', 'num'), cell(r.discNo || '', 'num'), cell(r.genre),
     cell((r.format || '').toUpperCase()), cell(syncSize(r.size), 'num'), h('span', { class: 'pill ' + (r.flag ? '' : 'mute') }, flag));
   return el;
 }
@@ -248,7 +244,7 @@ function lmSide(side, ti) {
   const art = ti.art ? h('img', { class: 'lm-art', alt: 'Album art (' + ti.artSource + ')', src: ti.art }) : h('div', { class: 'lm-art lm-noart', role: 'img', 'aria-label': 'No picture' }, 'No picture');
   const kv = rows => h('div', { class: 'kv', style: 'margin-top:6px' }, rows.filter(x => x[1] !== '' && x[1] != null && x[1] !== 0).flatMap(([k, v]) => [h('span', null, k), h('span', { style: 'overflow-wrap:anywhere' }, String(v))]));
   const mod = ti.modified ? new Date(ti.modified).toLocaleString() : '';
-  side.replaceChildren(art,
+  side.replaceChildren(h('button', { class: 'x lm-close', type: 'button', 'aria-label': 'Close the details', onclick: () => { side.hidden = true; lm.focus = null; lm.refresh(); } }, '×'), art,
     h('div', { class: 'lm-sec' }, h('span', { class: 'label' }, 'Track'), kv([['Title', ti.title], ['Artist', ti.artist], ['Album artist', ti.albumArtist], ['Album', ti.album], ['Year', ti.year],
       ['Track', ti.trackNo], ['Disc', ti.discNo], ['Genre', ti.genre]])),
     h('div', { class: 'lm-sec' }, h('span', { class: 'label' }, 'File'), kv([['Path', ti.path], ['Format', (ti.format || '').toUpperCase()], ['Size', syncSize(ti.size)], ['Modified', mod], ['Picture', ti.art ? ti.artSource : '']])));
@@ -289,11 +285,12 @@ async function lmConfirmDelete(live) {
         res.removedFolders ? ', ' + fmt(res.removedFolders) + ' empty folder' + (res.removedFolders === 1 ? '' : 's') + ' removed' : '',
         res.unticked ? ', ' + fmt(res.unticked) + ' unticked in the PC selection' : '', '.') : null,
       res && res.failed.length ? h('div', { class: 'err', role: 'alert' }, h('b', null, fmt(res.failed.length) + ' failed'), res.failed.slice(0, 20).map(x => h('div', { class: 'mono', style: 'overflow-wrap:anywhere' }, x))) : null,
-      res && res.playlists.length ? h('div', { class: 'note', style: 'margin:0' }, 'Playlists that still list deleted tracks (not changed; rebuild them from Write to player): ' + res.playlists.join(', ') + '.') : null);
+      res && res.playlists.length ? h('div', { class: 'note', style: 'margin:0' }, 'Playlists that still list deleted tracks (not changed; they are rebuilt the next time you send): ' + res.playlists.join(', ') + '.') : null);
     go.remove();
     cancel.disabled = false;
     cancel.textContent = 'Close';
-    cancel.onclick = () => { close(); if (live()) { lm.rescan = false; showScreen('pclib'); } };
-    refreshStorages();
+    cancel.onclick = () => { close(); if (live()) { lm.rescan = false; showScreen('onplayer'); } };
+    pcDrop();
+    refreshStorages().then(() => { dockKick(); dockPlaylists(); });
   });
 }

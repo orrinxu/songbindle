@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Songbindle — playlists, sync and library tools for the Sony NW-A55 Walkman</title>
-<meta name="description" content="Songbindle is a free, open-source Windows app for the Sony NW-A55 Walkman: smart and manual playlists, music sync, a library manager, lyrics and covers, Language Study, Last.fm scrobble upload and a guide to the community mods. Tested on the NW-A55 only.">
+<meta name="description" content="Songbindle is a free, open-source Windows app for the Sony NW-A55 Walkman: smart and manual playlists, music copying, an album browser, lyrics and covers, Language Study, Last.fm scrobble upload and a guide to the community mods. Tested on the NW-A55 only.">
 <meta name="theme-color" content="#14191b">
 <meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
@@ -340,8 +340,8 @@
 
       <figure class="window">
         <div class="titlebar" aria-hidden="true"><span>Songbindle</span><span class="wb"><i class="min"></i><i class="max"></i><i class="cls"></i></span></div>
-        <a href="img/library-manager.webp"><img src="img/library-manager.webp" width="2160" height="1115" alt="The Songbindle window on its Library manager screen: a list of screens on the left, artist and album lists with tick boxes at the top, a table of tracks with title, artist, album, year, format and size, and a panel showing the selected track's cover and tags. The library is invented demo music."></a>
-        <figcaption>The real app, with an invented demo library. Library manager: tick artists, albums or single tracks to send them to the player.</figcaption>
+        <a href="img/albums.webp"><img src="img/albums.webp" width="2160" height="1215" alt="The Songbindle window on its Music screen: a menu on the left, a wall of album covers in the middle, each with a round tick or plus button, and a green panel on the right with three covers tied in a dotted cloth, the free space, the albums about to go and a button that says Send 17 songs to player. The library is invented demo music."></a>
+        <figcaption>The real app, with an invented demo library and player. Press + on the albums you want; the bundle on the right shows what will go.</figcaption>
       </figure>
     </div>
   </section>
@@ -349,21 +349,21 @@
   <section class="section" id="features" aria-labelledby="features-title">
     <div class="wrap">
       <h2 id="features-title">Everything the player can't do on its own</h2>
-      <p class="sub">A desktop window, and a command-line tool, for the jobs the A55 leaves to you. Nothing is written to the player until you press the button for it, and music sync always shows you a review first.</p>
+      <p class="sub">A desktop window, and a command-line tool, for the jobs the A55 leaves to you. Nothing is written to the player until you press the button for it. Sending never removes anything: if it would, you get a review first.</p>
 
       <div class="side">
         <div>
           <h3><span class="tag">Side A</span>Make the lists</h3>
-          <p class="what">Playlists by rule, by hand, or from your taste.</p>
+          <p class="what">Playlists by a rule, by hand, or from a song list.</p>
           <ul class="feats">
-            <li><b>Smart playlists</b><span>Rules on title, artist, album, genre, format, year and date added, with a live match count. Search ignores case and accents: <code>bjork</code> finds Björk.</span></li>
-            <li><b>Manual playlists</b><span>Drag tracks, albums or artists across, reorder, and keep within the player's 999-track limit. Import a playlist already on the player as an editable copy.</span></li>
-            <li><b>From your taste</b><span>Build playlists from a pasted tracklist or a CSV export, matched to the music you already own: fully offline, or expanded with Last.fm's similar artists (only artist names are sent).</span></li>
+            <li><b>By a rule</b><span>A rule that reads as a sentence, on title, artist, album, genre, format, year and date added, with a live match count. Search ignores case and accents: <code>bjork</code> finds Björk.</span></li>
+            <li><b>By hand</b><span>Drag tracks, albums or artists across, reorder, and keep within the player's 999-track limit. Import a playlist already on the player as an editable copy.</span></li>
+            <li><b>From a song list</b><span>Build playlists from a pasted tracklist or a CSV export, matched to the music you already own: fully offline, or expanded with Last.fm's similar artists (only artist names are sent).</span></li>
             <li><b>Format probe</b><span>Writes ten test playlists in different spellings plus an answer sheet, so you can see which format your player accepts, then removes them again.</span></li>
           </ul>
         </div>
         <figure class="shot">
-          <a href="img/smart-playlist.webp"><img src="img/smart-playlist.webp" width="1100" height="1160" loading="lazy" alt="The Smart playlist screen editing a rule named Jazz from the 60s: match all of three conditions, genre is Jazz, year gte 1960 and year lte 1969, sorted by year, oldest first."></a>
+          <a href="img/playlists.webp"><img src="img/playlists.webp" width="1299" height="1202" loading="lazy" alt="The Playlists screen. On the left, five playlists with small covers. On the right, the one named Jazz from the 60s, written as a sentence: every song where genre is Jazz, and year is from 1960, and year is up to 1969, oldest first. Below it, the 11 songs that match."></a>
         </figure>
       </div>
 
@@ -372,15 +372,15 @@
           <h3><span class="tag">Side B</span>Look after the music</h3>
           <p class="what">Your PC library and the player's files, kept in step.</p>
           <ul class="feats">
-            <li><b>Library manager</b><span>Your PC library and the player's files in one browser, by artist and album. On the PC side, tick what to send; on the player side, tick what to delete from the player, with a confirmation.</span></li>
-            <li><b>Music sync</b><span>Mirror one or more PC music folders to the player with a plan first: new, changed, already there and left alone. Checks free space, never overwrites a file it didn't copy, and can embed cover art the player will actually show.</span></li>
+            <li><b>Album wall</b><span>Your PC library as covers, by album or artist, or as a table of every song. Press + to put music in the bundle; a separate list shows what is on the player, where you can delete songs, with a confirmation.</span></li>
+            <li><b>One button to send</b><span>Copies the new and changed songs, then writes the playlists. See every change first if you like: new, changed, already there and left alone. Checks free space, never overwrites a file it didn't copy, and can embed cover art the player will actually show.</span></li>
             <li><b>Lyrics and covers</b><span>Adds synced <code>.lrc</code> lyrics from LRCLIB and missing covers from MusicBrainz / Cover Art Archive, next to the music. Off until you turn it on; it never re-tags or deletes an audio file. Plus a read-only art and lyrics check.</span></li>
             <li><b>Preview playback</b><span>Listen to a track or a whole list before it goes on the player (MP3, AAC, FLAC, WAV, OGG/Opus).</span></li>
             <li><b>Device status</b><span>Each storage's used and free space split into music, playlists, <code>LEARNING</code> and other, plus the firmware tag and battery as far as Windows can report them.</span></li>
           </ul>
         </div>
         <div class="sync" role="img" aria-label="Illustration of a sync plan: 17 new tracks, 2 changed, 214 already on the player and 3 left alone, with 350 MB to copy and space to spare, and a button to copy 19 files.">
-          <div class="sync-h"><strong>Sync music: the plan</strong><small>nothing copied yet</small></div>
+          <div class="sync-h"><strong>What will change</strong><small>nothing copied yet</small></div>
           <p>From the PC music folder to the player's MUSIC folder.</p>
           <ul class="rows">
             <li><i style="background:var(--amber)"></i><span>New<em>Fern Room, Humid, Late Set and 14 more</em></span><span class="n">17</span></li>
@@ -399,7 +399,7 @@
           <h3><span class="tag">Bonus tracks</span>For the enthusiasts</h3>
           <p class="what">Extras for language learners, scrobblers and modders.</p>
           <ul class="feats bonus">
-            <li><b>Language Study</b><span>Send a track, album or artist to the player's <code>LEARNING/</code> folder through the same review as sync.</span></li>
+            <li><b>Language Study</b><span>Send a track, album or artist to the player's <code>LEARNING/</code> folder after a review.</span></li>
             <li><b>Last.fm scrobble upload</b><span>If you run the scrobbler mod, send the plays in its <code>.scrobbler.log</code> to Last.fm with your own API account, then archive the log.</span></li>
             <li><b>Mods page</b><span>One card per community mod (wampy, the scrobbler, Walkman One): what it does, its drawbacks, and whether it's detected. Links and settings backup only; Songbindle never downloads or runs an installer.</span></li>
           </ul>
@@ -430,7 +430,7 @@
           <h3 class="lf-h">What Songbindle does with it</h3>
           <ul class="feats">
             <li><b>Send your plays (scrobbling)</b><span>If the scrobbler mod has written a <code>.scrobbler.log</code> at the root of the player, the Device page offers to send its plays to Last.fm. Only plays marked as listened are sent, in batches of 50; skipped and unreadable lines are reported, not sent. Once every batch is accepted, you can archive the log on the player: after a confirmation it is renamed to <code>.scrobbler-&lt;date&gt;.log</code>.</span></li>
-            <li><b>Similar artists for From your taste</b><span>The Last.fm engine expands your seed artists with Last.fm's similar artists and keeps the ones you already own. Only artist names are sent: never titles, file paths or your playlists. Answers are cached on your PC, and the offline engine works without Last.fm at all.</span></li>
+            <li><b>Similar artists for a song list</b><span>The Last.fm engine expands your seed artists with Last.fm's similar artists and keeps the ones you already own. Only artist names are sent: never titles, file paths or your playlists. Answers are cached on your PC, and the offline engine works without Last.fm at all.</span></li>
           </ul>
           <p class="lf-note">Your key, the shared secret and the sign-in session are stored only in <code>settings.json</code>, in Songbindle's settings folder on your PC. The secret and session are never shown in the window again.</p>
         </div>
@@ -443,7 +443,7 @@
             <li>Copy the <b>API key</b> into Songbindle's Settings, or into the setup wizard, whose <i>Test key</i> makes one request to Last.fm, and only when you press it.</li>
             <li>To send plays as well, paste the <b>shared secret</b> next to the key and press <i>Connect Last.fm</i>. Approve Songbindle on the Last.fm page that opens in your browser, then press <i>I’ve approved it</i>. Songbindle never asks for your Last.fm password.</li>
           </ol>
-          <p class="lf-terms"><strong>Scrobble upload works with a free Last.fm account.</strong> Taste playlists use Last.fm's similar-artists data, which Last.fm's <a href="https://www.last.fm/api/tos">API terms</a> reserve for Pro subscribers. As of 11 December 2026 the terms also limit the API to small, non-commercial, personal projects.</p>
+          <p class="lf-terms"><strong>Scrobble upload works with a free Last.fm account.</strong> Playlists from a song list can use Last.fm's similar-artists data, which Last.fm's <a href="https://www.last.fm/api/tos">API terms</a> reserve for Pro subscribers. As of 11 December 2026 the terms also limit the API to small, non-commercial, personal projects.</p>
         </div>
       </div>
     </div>
@@ -453,10 +453,10 @@
     <div class="wrap dl">
       <div class="dl-main">
         <h2 id="download-title">Download</h2>
-        <p class="sub" style="margin-bottom:28px">Version 0.1.2 for Windows 10 and 11, 64-bit. One .exe, no installer.</p>
+        <p class="sub" style="margin-bottom:28px">Version 0.2.0 for Windows 10 and 11, 64-bit. One .exe, no installer.</p>
         <a class="btn primary" href="https://github.com/zanidnik-lgtm/songbindle/releases/latest">
           <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9m0 0-4-4m4 4 4-4M4 16h12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          Download Songbindle 0.1.2
+          Download Songbindle 0.2.0
         </a>
         <p class="meta">The download comes from the project's <a href="https://github.com/zanidnik-lgtm/songbindle/releases/latest">releases page on GitHub</a>.</p>
       </div>

@@ -10,15 +10,12 @@
 <div class="shell">
 <div class="app">
   <aside class="side">
-    <div class="brand"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#4fc79a"/><path d="M38.5 36V12a2.5 2.5 0 0 1 4.6-1.3C47 17 57 22 52 36c-.6-8-5-11-8.5-13v13Z" fill="#13231f"/><path d="M36 33 24.5 22.5 22 33.5ZM40 34l11 1.5-5 9.5Z" fill="#fff6e6" stroke="#fff6e6" stroke-width="2.5" stroke-linejoin="round"/><path d="M39 33C28 28 12 34 10 44c-1.5 8 7 12 16 11 10-1 17-7 17-14 0-3-1-6-4-8Z" fill="#fff6e6"/><path d="M16.3 43a2.7 2.7 0 1 0 5.4 0 2.7 2.7 0 1 0-5.4 0M25.3 39a2.7 2.7 0 1 0 5.4 0 2.7 2.7 0 1 0-5.4 0M24.3 49a2.7 2.7 0 1 0 5.4 0 2.7 2.7 0 1 0-5.4 0M33.3 45a2.7 2.7 0 1 0 5.4 0 2.7 2.7 0 1 0-5.4 0" fill="#c8452a"/><circle cx="39.5" cy="34.5" r="4" fill="#c8452a"/></svg>Songbindle</div>
+    <div class="brand"><svg width="34" height="34" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#4fc79a"/><path d="M38.5 36V12a2.5 2.5 0 0 1 4.6-1.3C47 17 57 22 52 36c-.6-8-5-11-8.5-13v13Z" fill="#13231f"/><path d="M36 33 24.5 22.5 22 33.5ZM40 34l11 1.5-5 9.5Z" fill="#fff6e6" stroke="#fff6e6" stroke-width="2.5" stroke-linejoin="round"/><path d="M39 33C28 28 12 34 10 44c-1.5 8 7 12 16 11 10-1 17-7 17-14 0-3-1-6-4-8Z" fill="#fff6e6"/><path d="M16.3 43a2.7 2.7 0 1 0 5.4 0 2.7 2.7 0 1 0-5.4 0M25.3 39a2.7 2.7 0 1 0 5.4 0 2.7 2.7 0 1 0-5.4 0M24.3 49a2.7 2.7 0 1 0 5.4 0 2.7 2.7 0 1 0-5.4 0M33.3 45a2.7 2.7 0 1 0 5.4 0 2.7 2.7 0 1 0-5.4 0" fill="#c8452a"/><circle cx="39.5" cy="34.5" r="4" fill="#c8452a"/></svg><span>Songbindle</span></div>
     <nav id="nav" aria-label="Screens"></nav>
-    <div class="foot">
-      <div class="dev-sm" id="devsm" aria-hidden="true"></div>
-      <div class="dn" id="cur">No storage chosen</div>
-      <div style="display:flex;gap:8px;align-items:center"><button class="btn" id="theme" type="button">Theme: auto</button><span class="label" id="ver"></span></div>
-    </div>
+    <div class="foot"><button class="lnk" id="theme" type="button">Theme</button><span id="ver"></span></div>
   </aside>
   <main class="main" id="main"></main>
+  <section class="dock" id="dock" aria-label="Going to the player"></section>
 </div>
 <div class="player" id="player" role="region" aria-label="Preview player" hidden>
   <button class="pbtn" id="pl-prev" type="button" aria-label="Previous track" title="Previous">&#9198;</button>
@@ -37,8 +34,11 @@
 <script src="device.js"></script>
 <script src="manual.js"></script>
 <script src="taste.js"></script>
+<script src="playlists.js"></script>
 <script src="sync.js"></script>
 <script src="pclibrary.js"></script>
+<script src="albums.js"></script>
+<script src="dock.js"></script>
 <script src="study.js"></script>
 <script src="scrobble.js"></script>
 <script src="mods.js"></script>

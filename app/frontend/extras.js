@@ -1,5 +1,5 @@
 'use strict';
-// "Lyrics & art": add .lrc lyrics and a missing cover.jpg next to the tracks of
+// "Lyrics and covers": add .lrc lyrics and a missing cover.jpg next to the tracks of
 // a player or of a PC library folder. The scan (what is missing) is local and writes nothing; the
 // lookup asks LRCLIB and only runs after the person presses Fetch, and only
 // when "Online lookups" is on in Settings. Audio files are never modified.
@@ -27,7 +27,7 @@ function extrasTargets() {
   return out;
 }
 
-// extrasResult draws counts and lists for a finished run. Used by this screen and by Sync music.
+// extrasResult draws counts and lists for a finished run. Used by this screen and by the song review.
 function extrasResult(r) {
   const parts = [];
   parts.push(h('div', { class: 'counts' },
@@ -61,7 +61,7 @@ async function viewExtras(main, live) {
   if (!targets.some(t => t.root === extrasUI.target)) { extrasUI.target = targets.length ? (targets.find(t => t.root === state.root) || targets[0]).root : ''; extrasUI.plan = null; }
   const picker = targets.length ? h('select', { id: 'ex-target', 'aria-label': 'Folder to fill', onchange: e => { extrasUI.target = e.target.value; extrasUI.plan = null; extrasUI.showDone = false; showScreen('extras'); } },
     targets.map(t => h('option', { value: t.root, selected: t.root === extrasUI.target }, t.label))) : null;
-  const { content } = frame(main, 'Lyrics & art', picker);
+  const { content } = frame(main, 'Lyrics and covers', picker);
   if (!targets.length) {
     content.replaceChildren(h('div', { class: 'empty' }, 'No storage or PC library folder to work on. ',
       h('button', { class: 'btn', type: 'button', onclick: () => showScreen('settings') }, 'Open Settings')));

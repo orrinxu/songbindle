@@ -21,7 +21,7 @@ import (
 )
 
 // Version is shown in the window.
-const Version = "0.1.2"
+const Version = "0.2.0"
 
 // App is what the window can call. The methods are thin: the work is in
 // internal/. Everything that writes to a player goes through internal/drive,

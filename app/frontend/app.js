@@ -68,7 +68,9 @@ function bytes(n) {
 const msg = e => (e && e.message) || String(e);
 
 const state = {
-  screen: 'device',
+  screen: 'albums',
+  ready: false,          // the drives have been looked at once
+  scanned: new Set(),    // storage roots whose tags were read in this session
   storages: [],
   root: localStorage.getItem('root') || '',
   info: null,
@@ -82,20 +84,36 @@ const state = {
 
 let renderId = 0; // a screen render that finds a newer renderId stops
 
-const SCREENS = [
-  ['device', 'Device'],
-  ['library', 'Library'],
-  ['pclib', 'Library manager'],
-  ['smart', 'Smart playlists'],
-  ['manual', 'Manual playlists'],
-  ['taste', 'From your taste'],
-  ['sync', 'Sync music'],
-  ['extras', 'Lyrics & art'],
-  ['write', 'Write to player'],
-  ['mods', 'Mods'],
-  ['probe', 'Format probe'],
-  ['settings', 'Settings'],
+// The five places in the menu and the screens inside each. A section with tabs
+// shows them beside its name. "changes" is opened from the bundle panel.
+const SECTIONS = [
+  { id: 'music', label: 'Music', icon: 'music', tabs: [['albums', 'Albums'], ['artists', 'Artists'], ['songs', 'Songs'], ['onplayer', 'On the player']] },
+  { id: 'playlists', label: 'Playlists', icon: 'list', screens: ['playlists', 'taste'] },
+  { id: 'lyrics', label: 'Lyrics and covers', icon: 'words', screens: ['extras'] },
+  { id: 'player', label: 'Player', icon: 'player', tabs: [['device', 'Overview'], ['probe', 'Playlist format'], ['mods', 'Mods']] },
+  { id: 'settings', label: 'Settings', icon: 'gear', screens: ['settings'] },
+  { id: 'changes', label: 'What will change', noDock: true, hidden: true, tabs: [['sync', 'Songs'], ['write', 'Playlists']] },
 ];
+const sectionOf = id => SECTIONS.find(s => (s.screens || s.tabs.map(t => t[0])).includes(id));
+const lastTab = {}; // section -> the tab it was left on
+
+const ICONS = {
+  music: '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+  list: '<path d="M4 6h12M4 12h12M4 18h7"/><path d="m16 15 5 3-5 3z"/>',
+  words: '<path d="M5 5h14v10h-7l-4 4v-4H5z"/><path d="M9 9h6M9 12h3"/>',
+  player: '<rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M9 6.5h6v5H9z"/><circle cx="12" cy="16.5" r="1.8"/>',
+  gear: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  find: '<circle cx="11" cy="11" r="6"/><path d="m16 16 4 4"/>',
+  tick: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  dash: '<path d="M6 12h12"/>',
+  rule: '<path d="M4 6h16M7 12h10M10 18h4"/>',
+  hand: '<path d="M4 7h10M4 12h10M4 17h6"/><path d="M18 10v8M14 14h8"/>',
+};
+// icon draws one of the line icons above (fixed markup, no text from files).
+function icon(name, size) {
+  return new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="' + size + '" height="' + size + '" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[name] + '</svg>', 'image/svg+xml').documentElement;
+}
 
 function storageName(s) {
   if (s.kind === 'internal') return 'Internal memory';
@@ -105,33 +123,34 @@ function storageName(s) {
 const current = () => state.storages.find(s => s.root === state.root) || null;
 
 function renderNav() {
-  const nav = document.getElementById('nav');
-  nav.replaceChildren(...SCREENS.map(([id, label]) =>
-    h('button', { class: 'nav' + (state.screen === id ? ' on' : ''), type: 'button', onclick: () => showScreen(id) },
-      label,
-      id === 'library' && current() ? h('span', { class: 'n' }, fmt(current().tracks)) : null,
-      id === 'smart' && state.edit ? h('span', { class: 'n' }, state.edit.file.playlists.length) : null)));
-  const c = current();
-  const d = deviceFor(c);
-  document.getElementById('devsm').replaceChildren(deviceSVG(c ? d.body : 'none', d.colour));
-  document.getElementById('cur').textContent = c ? storageName(c) + (c.label ? ' (' + c.label + ')' : '') + '  ' + c.root : (state.root || 'No storage chosen');
+  const here = sectionOf(state.screen).id;
+  document.getElementById('nav').replaceChildren(...SECTIONS.filter(s => !s.hidden).map(s =>
+    h('button', { class: 'nav' + (here === s.id ? ' on' : ''), type: 'button', 'aria-current': here === s.id ? 'page' : null, onclick: () => showScreen(here === s.id ? (s.screens || [s.tabs[0][0]])[0] : lastTab[s.id] || (s.screens || [s.tabs[0][0]])[0]) },
+      icon(s.icon, 20), h('span', null, s.label))));
+  dockDraw();
 }
 
 function showScreen(screen) {
   state.screen = screen;
+  const sec = sectionOf(screen);
+  if (sec.tabs) lastTab[sec.id] = screen;
   renderNav();
   const main = document.getElementById('main');
   const my = ++renderId;
   main.replaceChildren();
-  const fn = { device: viewDevice, library: viewLibrary, pclib: viewLibraryManager, smart: viewSmart, manual: viewManual, taste: viewTaste, sync: viewSync, extras: viewExtras, write: viewWrite, mods: viewMods, probe: viewProbe, settings: viewSettings }[screen];
+  const fn = { albums: viewAlbums, artists: viewArtists, songs: viewSongs, onplayer: viewOnPlayer, playlists: viewPlaylists, taste: viewTaste, extras: viewExtras, device: viewDevice, probe: viewProbe, mods: viewMods, settings: viewSettings, sync: viewSync, write: viewWrite }[screen];
   fn(main, () => my === renderId).catch(e => {
     if (my === renderId) main.replaceChildren(h('div', { class: 'content' }, h('div', { class: 'err', role: 'alert' }, msg(e))));
   });
 }
 
-// frame lays out head + content (+ foot) in main and returns the parts.
+// frame lays out head + content (+ foot) in main and returns the parts. A
+// section with tabs shows its own name and the tabs instead of title.
 function frame(main, title, ...headExtras) {
-  const head = h('div', { class: 'head' }, h('h2', null, title), h('span', { class: 'sp' }), ...headExtras);
+  const sec = sectionOf(state.screen);
+  const tabs = sec.tabs ? h('div', { class: 'seg tabs', role: 'group', 'aria-label': sec.label }, sec.tabs.map(([id, label]) =>
+    h('button', { type: 'button', class: id === state.screen ? 'on' : '', 'aria-pressed': String(id === state.screen), onclick: () => showScreen(id) }, label))) : null;
+  const head = h('div', { class: 'head' }, h('h1', null, sec.tabs ? sec.label : title), tabs, h('span', { class: 'sp' }), ...headExtras);
   const content = h('div', { class: 'content' });
   main.replaceChildren(head, content);
   return { head, content };
@@ -142,8 +161,8 @@ function busy(text) { return h('div', { class: 'busy', role: 'status' }, h('i'),
 function needStorage(content) {
   if (current()) return false;
   content.replaceChildren(h('div', { class: 'empty' },
-    'No storage chosen. ',
-    h('button', { class: 'btn', type: 'button', onclick: () => showScreen('device') }, 'Go to Device')));
+    'No player is connected. ',
+    h('button', { class: 'btn', type: 'button', onclick: () => showScreen('device') }, 'Find the player')));
   return true;
 }
 
@@ -157,7 +176,10 @@ function chooseStorage(root) {
   state.root = root;
   try { localStorage.setItem('root', root); } catch (e) { /* storage may be unavailable */ }
   state.plan = null; state.wrote = null;
+  dock.pls = null; dock.err = ''; dock.done = '';
   renderNav();
+  dockKick();
+  dockPlaylists();
 }
 
 async function refreshStorages() {
@@ -167,7 +189,18 @@ async function refreshStorages() {
   state.settings = await call('Settings');
   state.styleSet = !!(rv.file && rv.file.style);
   if (!state.edit) state.edit = { file: rv.file, idx: rv.file.playlists.length ? 0 : -1, saved: JSON.stringify(rv.file) };
+  state.ready = true;
   renderNav();
+}
+
+// scanPlayer reads the tags of the songs on the player (kept until refresh).
+async function scanPlayer(refresh) {
+  const root = state.root;
+  const sum = await call('ScanLibrary', root, refresh);
+  const first = !state.scanned.has(root);
+  state.scanned.add(root);
+  if (first || refresh) dockPlaylists();
+  return sum;
 }
 
 /* ---------------------------------------------------------------- Device */
@@ -177,13 +210,11 @@ async function viewDevice(main, live) {
   const pick = h('button', { class: 'btn', type: 'button', onclick: async () => {
     try { const s = await call('PickFolder'); if (s) { await refreshStorages(); chooseStorage(s.root); showScreen('device'); } } catch (e) { alert(msg(e)); }
   } }, 'Pick folder…');
-  const { head, content } = frame(main, 'Looking for players…', rescan, pick);
+  const { content } = frame(main, 'Player', rescan, pick);
   content.append(busy('Reading the drives'));
   await refreshStorages();
   if (!live()) return;
   const ss = state.storages;
-  head.querySelector('h2').textContent = ss.length ? (ss.length === 1 ? 'A player is connected' : ss.length + ' storages are connected') : 'No player found';
-  if (ss.length) head.insertBefore(h('span', { class: 'pill' }, h('span', { class: 'led' }), 'Detected'), head.querySelector('.sp'));
 
   const grid = h('div', { class: 'stores' },
     h('div', { class: 'devcard' }, h('div', { class: 'dev-big' }, deviceSVG(deviceFor(current()).body, deviceFor(current()).colour)), h('b', { class: 'dn' }, deviceFor(current()).name)),
@@ -237,252 +268,21 @@ function styleCta() {
     h('button', { class: 'btn pri', type: 'button', onclick: () => showScreen('probe') }, 'Run format probe'));
 }
 
-/* --------------------------------------------------------------- Library */
-
-async function viewLibrary(main, live) {
-  const search = h('input', { type: 'search', placeholder: 'Search artist, album or track', 'aria-label': 'Search', style: 'width:300px' });
-  const { content } = frame(main, 'Library', storagePicker(() => showScreen('library')), search);
-  if (needStorage(content)) return;
-  content.classList.add('fill');
-  content.append(busy('Reading tags from ' + fmt(current().tracks) + ' tracks. A big library takes a minute the first time.'));
-  const sum = await call('ScanLibrary', state.root, false);
-  if (!live()) return;
-  const tree = h('div', { class: 'tree', id: 'tree' });
-  const info = h('span', { class: 'note', style: 'margin:0' });
-  content.replaceChildren(
-    h('div', { style: 'display:flex;gap:12px;align-items:center;margin-bottom:12px' },
-      h('span', { class: 'pill mute' }, fmt(sum.tracks) + ' tracks'),
-      sum.problems ? h('span', { class: 'pill warn', title: 'Listed by file name' }, sum.problems + ' without readable tags') : null,
-      info, h('span', { class: 'sp' }),
-      h('button', { class: 'btn', type: 'button', onclick: async () => { content.replaceChildren(busy('Scanning again')); await call('ScanLibrary', state.root, true); showScreen('library'); } }, 'Rescan library')),
-    h('div', { class: 'card lib' }, tree));
-
-  let timer = 0;
-  const run = async () => {
-    const q = search.value.trim();
-    const artists = (await call('Library', state.root, q)) || [];
-    if (!live()) return;
-    info.textContent = q ? artists.length + ' artists match' : artists.length + ' artists';
-    tree.replaceChildren(...(artists.length ? artists.map(a => artistNode(a, q && artists.length <= 12)) : [h('div', { class: 'empty' }, q ? 'Nothing matches.' : 'No music found.')]));
-  };
-  search.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 200); });
-  await run();
-}
-
-function artistNode(a, open) {
-  const body = h('div', { hidden: !open });
-  const arrow = h('span', { class: 'tw' }, open ? '▾' : '▸');
-  let built = false;
-  const build = () => {
-    if (built) return;
-    built = true;
-    body.append(...a.albums.map(albumNode));
-  };
-  if (open) build();
-  const row = h('button', { class: 't', type: 'button', 'aria-expanded': String(!!open), onclick: () => {
-    const show = body.hidden;
-    if (show) build();
-    body.hidden = !show; arrow.textContent = show ? '▾' : '▸'; row.setAttribute('aria-expanded', String(show));
-  } }, arrow, h('b', { class: 'grow' }, a.name), studyBtn(() => a.albums.flatMap(al => al.tracks.map(t => t.path)), 'Send ' + a.name + ' to Language Study'), h('span', { class: 'tw' }, a.albums.length + (a.albums.length === 1 ? ' album' : ' albums') + ' · ' + a.trackCount));
-  return h('div', null, row, body);
-}
-
-function albumNode(al) {
-  const body = h('div', { hidden: true });
-  const arrow = h('span', { class: 'tw' }, '▸');
-  let built = false;
-  const row = h('button', { class: 't l1', type: 'button', onclick: () => {
-    if (!built) { built = true; body.append(...al.tracks.map((t, i) => h('div', { class: 't l2', title: t.path },
-      Preview.button(t, al.tracks, i, al.name),
-      h('span', { class: 'tw num', style: 'width:24px' }, t.trackNo || ''), h('span', { class: 'grow' }, t.title),
-      studyBtn(() => [t.path], 'Send ' + t.title + ' to Language Study'), h('span', { class: 'tw' }, (t.format || '').toUpperCase())))); }
-    const show = body.hidden; body.hidden = !show; arrow.textContent = show ? '▾' : '▸';
-  } }, arrow, h('span', { class: 'grow' }, al.name), studyBtn(() => al.tracks.map(t => t.path), 'Send ' + al.name + ' to Language Study'), h('span', { class: 'tw' }, (al.year || '') + ' · ' + al.tracks.length));
-  return h('div', null, row, body);
-}
-
-/* ------------------------------------------------------- Smart playlists */
-
-const SORTS = [
-  ['album', 'album (album artist, album, disc, track)'],
-  ['path', 'path'],
-  ['added', 'added (newest first)'],
-  ['year', 'year (oldest first)'],
-  ['shuffle', 'shuffle'],
-];
-let fieldSpecs = null;
-
-function blankRule(file) {
-  let n = 1, name;
-  do { name = 'New playlist' + (n > 1 ? ' ' + n : ''); n++; } while (file.playlists.some(p => p.name === name));
-  return { name, match: 'all', conditions: [], sort: 'album' };
-}
-
-async function viewSmart(main, live) {
-  if (!fieldSpecs) fieldSpecs = await call('Fields');
-  if (!state.edit) await refreshStorages();
-  if (!live()) return;
-  const ed = state.edit;
-
-  const revert = h('button', { class: 'btn', type: 'button' }, 'Revert');
-  const save = h('button', { class: 'btn pri', type: 'button' }, 'Save rule');
-  const { head, content } = frame(main, 'Smart playlist', storagePicker(() => showScreen('smart')), revert, save);
-  content.classList.add('fill');
-
-  // The rule being edited is a copy; Save writes it into the file and the file to disk.
-  let rule = ed.idx >= 0 ? JSON.parse(JSON.stringify(ed.file.playlists[ed.idx])) : null;
-  const status = h('span', { class: 'note', style: 'margin:0', role: 'status' });
-  head.insertBefore(status, head.querySelector('.sp'));
-  const saveable = () => ed.file;
-
-  const left = h('div', { class: 'col scroll' });
-  const right = h('div', { class: 'col' });
-  content.append(h('div', { class: 'two' }, left, right));
-
-  function listRow() {
-    const sel = h('select', { 'aria-label': 'Playlist', onchange: e => { pickRule(+e.target.value); } },
-      ed.file.playlists.map((p, i) => h('option', { value: i, selected: i === ed.idx }, p.name || '(no name)')),
-      ed.file.playlists.length ? null : h('option', { value: -1 }, '(no rules yet)'));
-    return h('div', { class: 'plist' }, sel,
-      h('button', { class: 'btn', type: 'button', onclick: () => { ed.file.playlists.push(blankRule(ed.file)); pickRule(ed.file.playlists.length - 1); } }, '+ New'),
-      h('button', { class: 'btn', type: 'button', disabled: !rule, onclick: async () => {
-        if (!confirm('Delete the rule “' + rule.name + '”?')) return;
-        ed.file.playlists.splice(ed.idx, 1);
-        ed.idx = Math.min(ed.idx, ed.file.playlists.length - 1);
-        try { await call('SaveRules', ed.file); ed.saved = JSON.stringify(ed.file); } catch (e) { status.textContent = msg(e); }
-        showScreen('smart');
-      } }, 'Delete'));
-  }
-
-  // Switching rules keeps unsaved edits in memory (Save writes them, Revert drops them).
-  function pickRule(i) { if (rule && ed.idx >= 0) ed.file.playlists[ed.idx] = normalize(rule); ed.idx = i; showScreen('smart'); }
-
-  function form() {
-    if (!rule) {
-      left.replaceChildren(h('div', { class: 'field' }, h('span', { class: 'label' }, 'Playlist'), listRow()),
-        h('div', { class: 'empty' }, 'No smart playlists yet. Make one with + New.'));
-      right.replaceChildren();
-      save.disabled = revert.disabled = true;
-      return;
-    }
-    const nameIn = h('input', { type: 'text', id: 'pn', value: rule.name, oninput: e => { rule.name = e.target.value; changed(); } });
-    const seg = h('div', { class: 'seg', role: 'group', 'aria-label': 'Match mode' },
-      ['all', 'any'].map(m => h('button', { type: 'button', class: (rule.match || 'all') === m ? 'on' : '', onclick: () => { rule.match = m; form(); changed(); } }, m)));
-    const rows = h('div', null, rule.conditions.map((c, i) => condRow(c, i)));
-    const sortSel = h('select', { id: 'so', onchange: e => { rule.sort = e.target.value; changed(); } },
-      SORTS.map(([v, l]) => h('option', { value: v, selected: (rule.sort || 'album') === v }, l)));
-    const limit = h('input', { type: 'number', id: 'li', min: 1, max: 999, placeholder: 'no limit', value: rule.limit || '', oninput: e => { rule.limit = parseInt(e.target.value, 10) || 0; changed(); } });
-    left.replaceChildren(
-      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Playlist'), listRow()),
-      h('div', { class: 'field' }, h('label', { class: 'label', for: 'pn' }, 'Name'), nameIn),
-      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Match'),
-        h('div', { style: 'display:flex;align-items:center;gap:10px' }, seg, h('span', { style: 'color:var(--ink2)' }, 'of these conditions'))),
-      h('div', { class: 'field' }, h('span', { class: 'label' }, 'Conditions'), rows,
-        h('div', null, h('button', { class: 'btn', type: 'button', onclick: () => { rule.conditions.push({ field: 'genre', op: 'is', value: '' }); form(); changed(); } }, '+ Add condition')),
-        h('div', { class: 'note', style: 'margin:0' }, 'Text fields take is, is_not, contains, not_contains (case and accents are ignored: bjork finds Björk). year takes is, gte, lte. added takes within_days (copied to the player in the last N days).')),
-      h('div', { style: 'display:grid;grid-template-columns:1fr 1fr;gap:14px' },
-        h('div', { class: 'field' }, h('label', { class: 'label', for: 'so' }, 'Sort'), sortSel),
-        h('div', { class: 'field' }, h('label', { class: 'label', for: 'li' }, 'Limit (max 999)'), limit)));
-    save.disabled = revert.disabled = false;
-    right.replaceChildren(h('div', { id: 'pv', class: 'col' }));
-    preview();
-  }
-
-  function condRow(c, i) {
-    const spec = fieldSpecs.find(f => f.name === c.field) || fieldSpecs[0];
-    const field = h('select', { 'aria-label': 'field ' + (i + 1), onchange: e => {
-      c.field = e.target.value;
-      const s = fieldSpecs.find(f => f.name === c.field);
-      if (!s.ops.includes(c.op)) c.op = s.ops[0];
-      form(); changed();
-    } }, fieldSpecs.map(f => h('option', { value: f.name, selected: f.name === c.field }, f.name)));
-    const op = h('select', { 'aria-label': 'op ' + (i + 1), onchange: e => { c.op = e.target.value; changed(); } },
-      spec.ops.map(o => h('option', { value: o, selected: o === c.op }, o)));
-    const val = h('input', { type: spec.numeric ? 'number' : 'text', 'aria-label': 'value ' + (i + 1), value: c.value, oninput: e => { c.value = e.target.value; changed(); } });
-    return h('div', { class: 'crow' }, field, op, val,
-      h('button', { class: 'x', type: 'button', 'aria-label': 'Remove condition ' + (i + 1), onclick: () => { rule.conditions.splice(i, 1); form(); changed(); } }, '×'));
-  }
-
-  let timer = 0;
-  function changed() {
-    status.textContent = 'Unsaved changes';
-    clearTimeout(timer); timer = setTimeout(preview, 250);
-  }
-
-  async function preview() {
-    const box = document.getElementById('pv');
-    if (!box || !rule) return;
-    if (!current()) {
-      box.replaceChildren(h('div', { class: 'empty' }, 'Choose a storage on the Device screen to see how many tracks match.'));
-      return;
-    }
-    let pv;
-    try { pv = await call('PreviewRule', state.root, normalize(rule)); } catch (e) {
-      if (document.getElementById('pv') === box) box.replaceChildren(h('div', { class: 'warnbox' }, h('span', { class: 'led warn', style: 'margin-top:6px' }), h('div', null, msg(e))));
-      return;
-    }
-    if (document.getElementById('pv') !== box) return; // the form was rebuilt meanwhile
-    const max = state.info ? state.info.maxTracks : 999;
-    box.replaceChildren(
-      h('div', { style: 'display:flex;align-items:end;gap:14px' },
-        h('div', { class: 'count num', id: 'cnt' }, fmt(pv.kept)),
-        h('div', { style: 'padding-bottom:4px' }, h('b', null, pv.kept === 1 ? 'track matches' : 'tracks match'),
-          h('div', { class: 'note', style: 'margin:0', id: 'cnt2' },
-            pv.over ? 'Too many for one playlist.'
-              : pv.total > pv.kept ? fmt(pv.total) + ' match; the limit keeps ' + fmt(pv.kept) + '.'
-              : 'Fits on the player (limit ' + max + ').')),
-        pv.kept ? h('span', { style: 'margin:0 0 4px auto' }, Preview.listButton(() => call('RulePlaylist', state.root, normalize(rule)), rule.name)) : null),
-      pv.over ? h('div', { class: 'warnbox', id: 'wb', role: 'alert' }, h('span', { class: 'led warn', style: 'margin-top:6px' }),
-        h('div', null, h('b', null, fmt(pv.kept) + ' tracks match, the player holds ' + max + '.'),
-          h('div', { style: 'color:var(--ink2)' }, 'Only the first ' + max + ' in this sort order will be written. Set a limit or narrow the conditions to choose which ones.'))) : null,
-      h('div', { class: 'card preview' }, h('table', null,
-        h('thead', null, h('tr', null, ['', 'Artist', 'Title', 'Album', 'Year'].map(c => h('th', null, c)))),
-        h('tbody', null, pv.sample.map((t, i) => h('tr', null,
-          h('td', { style: 'width:34px;padding-right:0' }, Preview.button(t, pv.sample, i, rule.name)),
-          h('td', null, t.artist || t.albumArtist), h('td', null, t.title), h('td', null, t.album), h('td', { class: 'num' }, t.year || '')))))),
-      pv.kept > pv.sample.length ? h('div', { class: 'note', style: 'margin:0' }, 'Showing the first ' + pv.sample.length + '.') : null);
-  }
-
-  revert.addEventListener('click', () => {
-    ed.file = JSON.parse(ed.saved); ed.idx = Math.min(ed.idx, ed.file.playlists.length - 1); showScreen('smart');
-  });
-  save.addEventListener('click', async () => {
-    ed.file.playlists[ed.idx] = normalize(rule);
-    try {
-      await call('SaveRules', saveable());
-      ed.saved = JSON.stringify(ed.file);
-      status.textContent = 'Saved to ' + (state.rulesPath || 'rules.json');
-      listRebuild();
-    } catch (e) { status.textContent = ''; alert(msg(e)); }
-  });
-  function listRebuild() { const sel = left.querySelector('.plist select'); if (sel) sel.options[ed.idx].textContent = rule.name || '(no name)'; renderNav(); }
-
-  form();
-  const rv = await call('Rules');
-  state.rulesPath = rv.path;
-  if (!status.textContent) status.textContent = 'Rules saved in your Songbindle settings folder.';
-}
-
-// normalize turns the form's rule into the file format (see examples/rules.json).
-function normalize(r) {
-  const out = { name: r.name.trim(), conditions: r.conditions.map(c => ({ field: c.field, op: c.op, value: String(c.value) })) };
-  if (r.match === 'any') out.match = 'any';
-  if (r.sort && r.sort !== 'album') out.sort = r.sort;
-  if (r.limit > 0) out.limit = r.limit;
-  return out;
-}
+let fieldSpecs = null; // the condition fields a rule can use (see playlists.js)
 
 /* ----------------------------------------------------------------- Write */
 
 async function viewWrite(main, live) {
   const again = h('button', { class: 'btn', type: 'button', onclick: () => showScreen('write') }, 'Review again');
   const c = current();
-  const { content } = frame(main, c ? 'Review changes to ' + storageName(c) : 'Review changes', storagePicker(() => showScreen('write')), again);
+  const { content } = frame(main, 'Playlists', storagePicker(() => showScreen('write')), again);
   if (needStorage(content)) return;
   content.append(busy('Comparing your rules with the player. Reading tags the first time can take a minute.'));
   const p = await call('ReviewPlan', state.root);
+  state.scanned.add(state.root);
   if (!live()) return;
   state.plan = p;
+  dock.pls = p.items.filter(i => i.status === 'new' || i.status === 'updated'); dock.plsKey = state.root;
   state.wrote = null;
   const groups = [
     ['new', 'New', '', '+', 'add-c'], ['updated', 'Updated', 'warn', '~', 'upd-c'], ['unchanged', 'Unchanged', 'mute', '=', 'same-c'],
@@ -500,7 +300,7 @@ async function viewWrite(main, live) {
         st === 'empty' ? null : h('span', { class: 'num' }, fmt(i.tracks) + ' tracks'),
         i.cut ? h('span', { class: 'pill warn' }, 'Cut at 999 (' + fmt(i.matched) + ')') : null))));
   }
-  if (!p.items.length) left.append(h('div', { class: 'empty' }, 'No playlists to write. Make one on the Smart playlists or Manual playlists screen.'));
+  if (!p.items.length) left.append(h('div', { class: 'empty' }, 'No playlists to write. Make one on the Playlists screen.'));
 
   const pending = p.items.filter(i => i.status === 'new' || i.status === 'updated').length;
   const where = p.dir ? p.dir + '/' : '(drive root)';
@@ -530,7 +330,7 @@ async function viewWrite(main, live) {
       state.wrote = r;
       status.textContent = 'Wrote ' + r.written.length + ' playlist' + (r.written.length === 1 ? '' : 's') + '. Eject the player and let it rebuild its database.';
       write.textContent = 'Written';
-      state.plan = null;
+      state.plan = null; dock.pls = []; dock.done = '';
     } catch (e) {
       led.classList.add('warn');
       status.textContent = msg(e);
@@ -549,7 +349,7 @@ async function viewWrite(main, live) {
 async function viewProbe(main, live) {
   const pr = state.probe;
   const c = current();
-  const { content } = frame(main, 'Format probe', storagePicker(() => { resetProbe(); showScreen('probe'); }));
+  const { content } = frame(main, 'Playlist format', storagePicker(() => { resetProbe(); showScreen('probe'); }));
   if (needStorage(content)) return;
   if (!pr.variants) pr.variants = await call('ProbeVariants', state.root);
   if (!live()) return;
@@ -634,7 +434,7 @@ function resetProbe() { state.probe = { step: 1, ticks: {}, variants: null, choi
 function applyTheme(mode) {
   const root = document.documentElement;
   if (mode === 'light' || mode === 'dark') root.setAttribute('data-theme', mode); else root.removeAttribute('data-theme');
-  document.getElementById('theme').textContent = 'Theme: ' + mode;
+  document.getElementById('theme').textContent = { auto: 'Theme: same as Windows', light: 'Theme: light', dark: 'Theme: dark' }[mode];
 }
 
 (async function boot() {
@@ -647,7 +447,10 @@ function applyTheme(mode) {
     applyTheme(mode);
   });
   try { state.info = await call('Info'); document.getElementById('ver').textContent = 'v' + state.info.version; } catch (e) { /* shown by the first screen */ }
-  showScreen('device');
+  showScreen('albums');
+  try { await refreshStorages(); } catch (e) { state.ready = true; dock.err = msg(e); }
+  showScreen('albums');
+  dockKick();
   try { const sv = await call('Settings'); state.settings = sv; if (!sv.onboarded) await openWizard(); } catch (e) { /* Settings shows its own error */ }
 })();
 
@@ -659,7 +462,7 @@ function applyTheme(mode) {
 function storageBar(s) {
   const b = s.breakdown;
   if (!b || !b.total) return h('div', { class: 'meter', 'aria-label': 'Space unknown' }, h('i', { style: 'width:0%' }));
-  const parts = [['Music', b.music, 'var(--led,#5fd0a0)'], ['Playlists', b.playlists, '#6fa3d8'], ['LEARNING', b.learning, '#c8a24a'], ['Other', b.other, '#8d9ba0'], ['Free', b.free, 'transparent']];
+  const parts = [['Music', b.music, 'var(--led)'], ['Playlists', b.playlists, 'var(--tom)'], ['Language Study', b.learning, '#d9a13b'], ['Other', b.other, '#8aa39a'], ['Free', b.free, 'transparent']];
   const pct = n => Math.max(0, 100 * n / b.total);
   const used = Math.round(100 * (b.total - b.free) / b.total);
   return h('div', { class: 'sbar', 'aria-label': used + '% used' },

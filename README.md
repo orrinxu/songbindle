@@ -25,9 +25,10 @@ write.
 Early. The command-line tool and the desktop window (below) were built and
 tested on fake drives; the playlist format was then checked on a real NW-A55
 with the format probe on 2026-12-11. On that player Songbindle is installed and
-in use: the player is recognised, its storage detected, Sync music works and the
-Library manager is in use. The firmware version and the battery are still not
-read on it (see Device page below).
+in use: the player is recognised, its storage detected, and copying music to it
+works. The firmware version and the battery are still not read on it (see
+**Player** below). The window was redesigned in 0.2.0; that version has been
+tested on a fake drive only.
 
 **The exact playlist format the A50 firmware accepts has been checked on one
 device only, an NW-A55 (with the probe, 2026-12-11).** Sony's help guide
@@ -125,14 +126,25 @@ go test ./...
 ## Desktop window
 
 `app/` is a Wails v2 window (Go + plain JS, no framework) over the same
-`internal/` packages. Nothing is written to a player without the write review or, for playlists made
-in **From your taste**, its own *Write to player* button.
+`internal/` packages. The menu has five entries (Music, Playlists, Lyrics and
+covers, Player, Settings) and the bundle, the green panel on the right, shows
+what is about to go to the player.
+
+Nothing is written to a player until you press a button for it: **Send** in the
+bundle, *Write to player* in a playlist made from a song list, or the button of a
+review. Send never removes anything: when the plan would remove files or does not
+fit, it opens the review instead. *See every change first* opens the review at
+any time.
 
 ```
 cd app && wails build      # app/build/bin/Songbindle.exe
 ```
 
-- **Device:** the connected storages, with a line drawing of the A50-series
+- **The bundle:** the covers of what you ticked, how many songs and playlists will
+  go, the free space before and after, and **Send**, which copies the new and
+  changed songs and then writes the new and changed playlists. It can be filled
+  before the player is connected.
+- **Player:** the connected storages, with a line drawing of the A50-series
   player (a dashed outline when nothing is connected). Songbindle is A55-only for
   now (NW-A55, A56, A57 share one body); the one device table is in
   `internal/device/model.go`, so another series can be added later. The model
@@ -141,20 +153,24 @@ cd app && wails build      # app/build/bin/Songbindle.exe
   On a real NW-A55 (2026-12-11) the player was recognised and its storage
   detected. The colour is in
   **Settings**. The drawing is original: no Sony photo, logo or "WALKMAN" mark.
-- **Library:** browse the drive by artist and album. Search ignores case and
-  accents: `bjork` finds Björk, `agaetis` finds Ágætis byrjun.
-- **Smart playlists:** rules with a live match count (see above).
-- **Manual playlists:** the library on the left, a playlist on the right. Drag
+- **Music:** your PC library as covers, by album or artist, with a + to put one in
+  the bundle; *Songs* is the same library as a table with every column; *On the
+  player* lists the files on the player, to play, delete (it asks first) or send
+  to Language Study. Search ignores case and accents: `bjork` finds Björk,
+  `agaetis` finds Ágætis byrjun.
+- **Playlists, by a rule:** the rule reads as a sentence, with a live match count
+  (see above).
+- **Playlists, by hand:** the player's songs on the left, the playlist on the right. Drag
   tracks, albums or artists across (or press +), drag rows to reorder, remove
   with ×. A counter shows n / 999 and an add that would pass 999 is refused.
   Each playlist belongs to one storage: internal memory and microSD never mix.
   Playlists are saved in the config folder (`manual.json`) in order.
-  *Import from player* reads a playlist already on the player, matches each line
+  *Import one from the player* reads a playlist already on the player, matches each line
   to a file (relative to the playlist or from the drive root, `/` or `\` between
   folders, with or without a drive letter) and makes a Songbindle copy named
   `<name> (copy)`. Lines that match nothing stay in the list, marked in red, and
   are not written. The original file is only read, never changed.
-- **From your taste:** build playlists from music you already own.
+- **Playlists, from a song list:** build playlists from music you already own.
   - Seeds: paste a tracklist (`Artist - Title`, one per line) or import a CSV
     (an Exportify export, or the "music library songs" file from Google Takeout
     for YouTube Music; the columns are detected from the header). Each seed shows
@@ -175,13 +191,13 @@ cd app && wails build      # app/build/bin/Songbindle.exe
     file paths and your playlists never are. Answers are cached under the user
     cache folder, requests are paced to about five a second, and being offline or
     using a wrong key gives a plain message (the Offline engine keeps working).
-  - There is no AI model anywhere. The playlists are saved as manual playlists
+  - There is no AI model anywhere. The playlists are saved as playlists made by hand
     when you use them: *Write to player* writes the ticked ones at once, and only
     those; *Review first* reviews them together with all the others.
     Either way a playlist Songbindle did not write is never replaced.
 
-- **Preview playback:** a ▶ button on tracks in the Library, the smart playlist
-  preview, both manual-editor panes and the taste suggestions, and **Play this
+- **Preview playback:** a ▶ button on the songs under *On the player*, in the preview of a
+  rule, in both panes of a playlist made by hand and in the suggestions from a song list, and **Play this
   list** on playlist previews. A slim bar at the bottom has play/pause, seek with
   times, previous/next through the list playback started from, and volume.
   MP3, AAC/M4A, FLAC, WAV and OGG/Opus play; DSF, DFF, APE, WMA and ALAC show a
@@ -192,7 +208,8 @@ cd app && wails build      # app/build/bin/Songbindle.exe
   ALAC file inside `.m4a` is only found out when it fails to play; the player then
   says so and moves on. Not included: queues, equaliser, gapless (and the preview player does not scrobble; see Scrobble upload for the player's own log).
 
-- **Sync music:** copy your PC music to a storage. In **Settings** choose one or
+- **What will change** (*See every change first* in the bundle): the plan behind
+  Send, for songs and for playlists, with all its options. In **Settings** choose one or
   more *PC library folders*; each is mirrored under `MUSIC/` keeping the folders
   below it (`D:/Music/Radiohead/OK Computer/01.flac` becomes
   `MUSIC/Radiohead/OK Computer/01.flac`). With several folders, two files that
@@ -211,22 +228,22 @@ cd app && wails build      # app/build/bin/Songbindle.exe
     library folder is missing or could not be read completely, or when the copy
     came from a folder that is no longer a library folder.
   - *Space*: free space is checked first. If the plan does not fit the screen says
-    so and you deselect artists or albums (the first two folders of each path).
-  - *Copying* needs the review and a button press. Progress comes as events with a
-    Cancel button. Each file is written under a temporary name (`.lwpart`), its
+    so and you untick artists or albums (the first two folders of each path).
+  - *Copying* starts with a button press, here or with Send. Progress comes as
+    events, with a button to stop. Each file is written under a temporary name (`.lwpart`), its
     size checked, then renamed, so a cancel or failure leaves no partial file and
     the manifest lists exactly the finished files. A copy has its own modification
     time (the time it arrived), which the `added` rule field relies on.
-  - Afterwards the storage is read again and the screen offers to review and
-    rebuild the playlists.
-  - *Embed cover art in copies on the player* (on by default; **Settings** and the
-    Sync screen). **User-reported, not confirmed by Sony:** the A45/A55 ignore
+  - Afterwards the storage is read again. Send then writes the playlists; this
+    screen offers to review them.
+  - *Embed cover art in copies on the player* (on by default; **Settings** and this
+    screen). **User-reported, not confirmed by Sony:** the A45/A55 ignore
     `folder.jpg` and `cover.jpg` and show only art embedded in the audio file, and
     only baseline JPEG or non-interlaced PNG (a progressive JPEG does not
     display). So for each track Songbindle copies, if the PC original has no
     embedded picture or only a progressive one, and the album folder has
     `cover.jpg`/`folder.jpg` (or a `.png` of those names, or a cover fetched by
-    *Lyrics & art* into that folder), a baseline JPEG is written into the **copy**:
+    *Lyrics and covers* into that folder), a baseline JPEG is written into the **copy**:
     re-encoded and shrunk to 600 px at most when the source is progressive, a PNG
     or larger. FLAC (picture block), MP3 (ID3v2 `APIC`) and M4A (`covr`) are
     supported (`internal/artembed`, no third-party tag library: the writers are
@@ -243,7 +260,7 @@ cd app && wails build      # app/build/bin/Songbindle.exe
     no embedded art until they are copied again.
   While a sync runs, playlist writes to that storage are refused.
 
-- **Lyrics & art:** adds files (`.lrc` lyrics, a missing `cover.jpg`) *next to* the
+- **Lyrics and covers:** adds files (`.lrc` lyrics, a missing `cover.jpg`) *next to* the
   music; it never modifies, re-tags or deletes an audio file, and there is no AI model anywhere. Works on a
   storage or on a PC library folder, picked at the top of the screen.
   - *Online lookups* are **off** until you turn them on in **Settings**. Only the
@@ -276,8 +293,8 @@ cd app && wails build      # app/build/bin/Songbindle.exe
     what it writes is recorded in the `fetched` list of `.songbindle.json` at the
     root it worked in (the player's root, or the library folder's root; older
     manifests still load, older programs ignore the list).
-  - *Sync music* has two options, off by default, to fetch missing lyrics and
-    cover art for the albums it just copied (on the player only). Files added this
+  - *What will change* has two options, off by default, to fetch missing lyrics and
+    cover art for the albums just copied (on the player only). Files added this
     way are not removed when a later sync removes the music they sit beside.
   - Every answer, "not found" included, is cached under the user cache directory
     (`Songbindle/online`) for about 30 days, so re-runs cost no requests.
@@ -289,7 +306,7 @@ cd app && wails build      # app/build/bin/Songbindle.exe
 - **Scrobble upload:** if `.scrobbler.log` is at the root of a storage (written by
   unknown321's scrobbler mod in the Audioscrobbler/Rockbox portable log format;
   Songbindle only reads that documented format and uses none of the mod's code),
-  the **Device** page offers *Send N plays to Last.fm*. Only listened (`L`) lines
+  the **Player** page offers *Send N plays to Last.fm*. Only listened (`L`) lines
   count; skipped (`S`) lines and unreadable lines are reported and not sent. With
   `#TZ/UNKNOWN` the times are read as this computer's local time. Plays go to
   `track.scrobble` in batches of 50. This feature, and only this one, needs the
@@ -321,7 +338,7 @@ cd app && wails build      # app/build/bin/Songbindle.exe
   a device. **Songbindle never downloads, ships or runs any installer, UPG or
   flasher: it only detects, describes, links and backs up.**
 
-- **Storage status, firmware and battery** (Device page). Each storage has a
+- **Storage status, firmware and battery** (**Player** page). Each storage has a
   used/free bar split into music, playlists, `LEARNING`, other and free. The
   **firmware tag and battery are not files on the drive**, so they come from
   Windows (`internal/device`, behind an interface with fakes in the tests; other
@@ -345,23 +362,23 @@ cd app && wails build      # app/build/bin/Songbindle.exe
     level is read. That the A55 answers the WPD properties in MTP mode is an
     assumption.
 
-- **Language Study:** the 🎓 button next to a track, album or artist in the Library
-  and on a manual playlist sends those tracks to `LEARNING/` at the storage root
+- **Language Study:** this button, under *On the player* (for the ticked songs) and
+  on a playlist made by hand, sends those tracks to `LEARNING/` at the storage root
   (the folder the player's Language Study feature reads; an existing
   `learning` folder keeps its capitalisation). It goes through the same review
-  as Sync music (counts, space, the file list, a button), keeps the folders below
+  as the songs (counts, space, the file list, a button), keeps the folders below
   `MUSIC/`, and records each copy in the manifest's `music` list, so only files
   Songbindle copied are ever replaced and a "foreign" file with the same name is
   left alone. The tracks are copied from the same storage and never changed.
-  Sync music's removal never touches `LEARNING/`, and the Library, smart
-  playlists and the track count leave `LEARNING/` out so a study copy does not
-  double a track. The **Device** page lists what is in `LEARNING/`, marking the
+  Removal never touches `LEARNING/`, and the song lists, playlist
+  rules and the track count leave `LEARNING/` out so a study copy does not
+  double a track. The **Player** page lists what is in `LEARNING/`, marking the
   files Songbindle copied. (How the player's Language Study uses the folder has
   not been checked on a real A55.)
 
 - **Art & lyrics check:** a read-only report (`internal/artcheck`, `internal/lrccheck`),
-  on the **Lyrics & art** screen for the chosen folder and in the **Sync music**
-  review for every PC library folder. It flags tracks with no embedded art,
+  on the **Lyrics and covers** screen for the chosen folder and in **What will
+  change** for every PC library folder. It flags tracks with no embedded art,
   tracks whose art is a progressive JPEG (reported by A55 users not to show; not
   confirmed by Sony), malformed `.lrc` files (not UTF-8, a bad timestamp such as
   `[00:75.00]`, timestamps out of order, an empty file) and `.lrc` files whose
@@ -375,7 +392,7 @@ Rules, manual playlists and the chosen format are kept in
 reads; `settings.json` holds the colour, your Last.fm key and your Spotify
 sign-in and is never shared with it).
 
-Bundled fonts (Sora, Instrument Sans, IBM Plex Mono) are under the SIL OFL; see
+Bundled fonts (Geologica, Sofia Sans) are under the SIL OFL; see
 `app/frontend/fonts/NOTICE.txt`.
 
 ### First run
@@ -389,7 +406,7 @@ changes nothing. *Skip setup* closes it for good. Run it again any time from
 
 All online services are off until you switch them on, and each card says exactly
 what it sends. Last.fm needs a key of your own (Songbindle ships none). Scrobble
-upload works with a free Last.fm account. Taste playlists use Last.fm's
+upload works with a free Last.fm account. Playlists from a song list can use Last.fm's
 similar-artists data, which Last.fm's [API terms](https://www.last.fm/api/tos)
 reserve for Pro subscribers (and only for small, non-commercial, personal
 projects).
@@ -416,7 +433,7 @@ your own in Spotify and use the link of that one.
 3. Copy the app's **Client ID** into **Settings > Spotify playlist links**. The
    client secret is not needed.
 4. Press *Connect Spotify* and approve in the browser. Then paste a playlist link
-   in **From your taste**.
+   under **Playlists > Paste a song list**.
 
 Songbindle asks for permission to read your playlists and nothing else (the
 scopes `playlist-read-private` and `playlist-read-collaborative`, Authorization
@@ -442,8 +459,8 @@ Spotify, as its rules ask, and is not covered by this project's licence.
    imported as copies, not changed).
 4. Check the device-model guess on real hardware. (Other series, such as the
    A30/A40/ZX300, are out of scope for now.)
-5. ~~Copy new music from the PC (Sync music)~~; re-run everything with one
-   click afterwards (today it ends at the playlist review).
+5. ~~Copy new music from the PC~~ and ~~write the playlists with the same
+   click~~ (0.2.0).
 
 ## License
 

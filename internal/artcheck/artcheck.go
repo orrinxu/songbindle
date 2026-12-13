@@ -193,7 +193,7 @@ func hint(embed, hasCover bool, what string) (fixed bool, text string) {
 	case hasCover:
 		return false, "Turn on “Embed cover art in copies on the player”, or embed the art with a tag editor"
 	case embed:
-		return false, "Add a cover.jpg to the album folder (or fetch it in Lyrics & art), then sync"
+		return false, "Add a cover.jpg to the album folder (or fetch it in Lyrics and covers), then send it again"
 	}
 	return false, "Add a cover.jpg to the album folder and turn on “Embed cover art in copies on the player”"
 }

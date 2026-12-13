@@ -74,7 +74,7 @@ function lastfmConnectCard(sv, save, status) {
     try { await call('LastFMDisconnect'); showScreen('settings'); } catch (e) { alert(msg(e)); }
   } }, 'Disconnect');
   return h('div', { class: 'card', id: 'scrobble-card', style: 'padding:18px;display:flex;flex-direction:column;gap:12px' },
-    h('h3', { style: 'margin:0;font:400 20px var(--f-disp)' }, 'Send plays to Last.fm (scrobbling)'),
+    h('h3', { style: 'margin:0;font:600 20px var(--f-disp)' }, 'Send plays to Last.fm (scrobbling)'),
     h('div', { class: 'note', style: 'margin:0' }, 'Optional. If your player runs the scrobbler mod, Songbindle can upload its log. Unlike the playlist features, this one ',
       h('b', null, 'needs the shared secret'), ' of your Last.fm API account (shown next to the API key), because submitting plays is signed on your behalf. The secret and the session key are stored only in your Songbindle settings folder on this computer and are never shown again. Plays are sent in batches of 50; the artist, title, album, track number, length and the time played are sent, nothing else.'),
     h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' }, secIn, saveSec, clearSec, h('span', { class: 'pill' + (sv.lastfmSecretSet ? '' : ' mute') }, sv.lastfmSecretSet ? 'Secret saved' : 'No secret')),

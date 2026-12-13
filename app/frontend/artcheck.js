@@ -1,6 +1,6 @@
 'use strict';
 // "Art & lyrics check": a read-only look at a folder (internal/artcheck). It is
-// drawn on the Lyrics & art screen and in the Sync music review. The player is
+// drawn on the Lyrics and covers screen and in What will change. The player is
 // reported (by users, not by Sony) to show only art embedded in the audio file,
 // as baseline JPEG or non-interlaced PNG, so progressive JPEG art is flagged.
 

@@ -1,5 +1,5 @@
 'use strict';
-// "Sync music": copy the PC library folders to a storage under MUSIC/. The
+// "What will change: Songs": copy the PC library folders to a storage under MUSIC/. The
 // plan, the free-space check and the copy are all in Go (internal/sync); this
 // file draws the review, asks for confirmation, and shows progress. Nothing is
 // copied until "Copy" is pressed, and nothing is removed unless the option is on.
@@ -16,6 +16,18 @@ function syncSize(n) {
 
 // Progress events: Wails sends sync:progress and sync:done; the screen also asks
 // SyncStatus now and then, so a missed event cannot leave it stuck.
+// syncOpts: the choices come from Settings (and the setup wizard) until the
+// person changes them on the review screen.
+function syncOpts() {
+  if (!syncUI.seeded && state.settings) {
+    syncUI.opts.art = state.settings.syncArt !== false;
+    syncUI.opts.remove = !!state.settings.syncRemove;
+    syncUI.opts.embed = state.settings.embedArt !== false;
+    syncUI.seeded = true;
+  }
+  return syncUI.opts;
+}
+
 function syncHook() {
   if (syncUI.hooked || !(window.runtime && window.runtime.EventsOn)) return;
   syncUI.hooked = true;
@@ -26,15 +38,10 @@ function syncHook() {
 
 async function viewSync(main, live) {
   syncHook();
-  // The starting choices come from Settings (and the setup wizard) until the person changes them here.
-  if (!syncUI.seeded && state.settings) {
-    syncUI.opts.art = state.settings.syncArt !== false;
-    syncUI.opts.remove = !!state.settings.syncRemove;
-    syncUI.opts.embed = state.settings.embedArt !== false;
-    syncUI.seeded = true;
-  }
+  syncOpts();
+  await pcFlush(); // the plan reads the saved ticks
   const c = current();
-  const { content } = frame(main, c ? 'Sync music to ' + storageName(c) : 'Sync music',
+  const { content } = frame(main, 'Songs',
     storagePicker(() => { syncUI.plan = null; showScreen('sync'); }));
   if (needStorage(content)) return;
   if (syncUI.root !== state.root) { syncUI.root = state.root; syncUI.plan = null; }
@@ -64,7 +71,7 @@ async function syncPlan(main, content, live, rescan) {
 
   // Where things go.
   const mapping = h('div', { class: 'card', style: 'padding:14px' }, h('span', { class: 'label' }, 'Where things go'),
-    h('div', { class: 'kv mono', style: 'margin-top:10px' },
+    h('div', { class: 'kv mono paths', style: 'margin-top:10px' },
       p.libs.flatMap(l => [h('span', null, l), h('span', null, '→ ' + p.musicDir + '/ (same folders below it)')])),
     p.collisions.length ? h('div', { class: 'warnbox', style: 'margin-top:12px', role: 'alert' }, h('span', { class: 'led warn', style: 'margin-top:6px' }),
       h('div', null, h('b', null, p.collisions.length + ' file' + (p.collisions.length === 1 ? '' : 's') + ' would land on the same path on the player.'),
@@ -87,7 +94,7 @@ async function syncPlan(main, content, live, rescan) {
         (p.options.embed ? ' ' + p.embedTracks + ' track' + (p.embedTracks === 1 ? '' : 's') + ' in this plan have a cover to embed (up to ' + syncSize(p.embedBytes) + ' extra).' : '')))),
     h('label', { class: 'opt' }, rem, h('span', null, h('b', null, 'Remove from the player what is no longer on the PC or no longer ticked'),
       h('small', null, 'Off by default. Only files Songbindle itself copied are ever removed, and only inside ' + p.musicDir + '/. Music you put on the player by hand is never touched.' +
-        (p.removable ? ' Right now ' + p.removable + ' copied file' + (p.removable === 1 ? ' is' : 's are') + ' gone from the PC or not ticked in the Library manager.' : '')))),
+        (p.removable ? ' Right now ' + p.removable + ' copied file' + (p.removable === 1 ? ' is' : 's are') + ' gone from the PC or not ticked any more.' : '')))),
     h('label', { class: 'opt' }, lyr, h('span', null, h('b', null, 'Fetch missing lyrics for the albums being synced'),
       h('small', null, 'Off by default. After the copy, adds a .lrc next to each new track on the player (never the PC folders, never audio). ' + PRIVACY_TEXT))),
     h('label', { class: 'opt' }, cov, h('span', null, h('b', null, 'Fetch missing cover art for the albums being synced'),
@@ -113,15 +120,15 @@ async function syncPlan(main, content, live, rescan) {
     p.foreign ? h('div', { class: 'note' }, 'Left alone: a file with the same name is already on the player, was not copied by Songbindle and differs. It is never overwritten.') : null,
         !p.fits ? h('div', { class: 'warnbox', style: 'margin-top:12px', role: 'alert', id: 'sy-nofit' }, h('span', { class: 'led warn', style: 'margin-top:6px' }),
       h('div', null, h('b', null, 'This does not fit on the player.'),
-        h('div', { style: 'color:var(--ink2)' }, 'It needs ' + syncSize(p.need) + ' and ' + syncSize(p.free) + ' is free (with a small reserve). Untick tracks in the Library manager.'))) : null);
+        h('div', { style: 'color:var(--ink2)' }, 'It needs ' + syncSize(p.need) + ' and ' + syncSize(p.free) + ' is free (with a small reserve). Take something out of the bundle.'))) : null);
 
-  // What to copy: the tick-to-send selection, edited in the Library manager.
+  // What to copy: the ticks, edited on the Music screens.
   const picker = h('div', { class: 'card', id: 'sy-selection', style: 'padding:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap' },
     h('div', { style: 'flex:1;min-width:240px' }, h('span', { class: 'label' }, 'What to copy'),
       h('div', { style: 'margin-top:6px' }, h('b', { id: 'sy-selected' }, fmt(p.selected) + ' track' + (p.selected === 1 ? '' : 's') + ' selected'),
         p.unselected ? ' · ' + fmt(p.unselected) + ' on the PC not ticked' : ''),
       h('div', { class: 'note', style: 'margin:4px 0 0' }, 'Only ticked tracks are sent. Music that appears on the PC starts unticked.' + (p.excluded ? ' ' + p.excluded + ' ticked track' + (p.excluded === 1 ? ' is' : 's are') + ' held back by an old artist/album exclusion.' : ''))),
-    h('button', { class: 'btn', type: 'button', id: 'sy-open-library', onclick: () => { lm.mode = 'pc'; showScreen('pclib'); } }, 'Choose tracks in the Library manager'));
+    h('button', { class: 'btn', type: 'button', id: 'sy-open-library', onclick: () => showScreen('albums') }, 'Change the selection'));
 
   // The list.
   const sym = { new: ['+', 'add-c', 'new'], changed: ['~', 'upd-c', 'update'], remove: ['−', 'upd-c', 'remove'], foreign: ['≠', 'same-c', 'left alone'] };
@@ -164,7 +171,7 @@ function syncRunning(main, content, live, st) {
     h('div', null, cancel)));
   const draw = s => {
     if (!live()) { syncUI.onStatus = null; return; }
-    if (s.phase === 'done') { syncUI.onStatus = null; syncUI.showDone = true; clearInterval(poll); refreshStorages().then(() => live() && showScreen('sync')); return; }
+    if (s.phase === 'done') { syncUI.onStatus = null; syncUI.showDone = true; clearInterval(poll); pcDrop(); refreshStorages().then(() => { dockKick(); }).then(() => live() && showScreen('sync')); return; }
     const pr = s.progress || {};
     if (s.phase === 'lyrics' || s.phase === 'art') {
       const ex = s.extras || {};

@@ -22,7 +22,7 @@ function deviceMarkup(m, c, uid) {
   if (m === 'none') {
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 178" role="img" aria-label="No player connected"><rect x="4" y="2" width="88" height="174" rx="9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" opacity=".6"/><rect x="9" y="14" width="78" height="148" rx="3" fill="none" stroke="currentColor" stroke-width="1" stroke-dasharray="3 3" opacity=".4"/></svg>';
   }
-  const T = 'font-family="Sora,system-ui,sans-serif"';
+  const T = 'font-family="Geologica,system-ui,sans-serif"';
   const f = DEVICE_COLOURS[c][1];
   const hl = '<stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/>';
   const H = 178, gid = 'dg' + uid;
