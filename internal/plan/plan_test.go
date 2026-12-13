@@ -246,3 +246,46 @@ func TestImportedCopyNeverOverwritesTheOriginal(t *testing.T) {
 		t.Fatal("copy not written")
 	}
 }
+
+// An unticked playlist is not written, its copy on the player is left as it
+// is, and it does not hold its file name against a ticked one.
+func TestUntickedIsNeitherWrittenNorRemoved(t *testing.T) {
+	root := drv(t)
+	tracks := append(lib(5, "Jazz"), lib(3, "Rock")...)
+	p, _ := Build(root, &rules.File{Playlists: []rules.Rule{rule("Jazz", "Jazz")}}, tracks, now)
+	if _, err := p.Write(); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(root, "MUSIC", "Jazz.m3u8")
+	before, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	off := rule("Jazz", "Rock") // would change the file if it were written
+	off.Off = true
+	same := rule("Rock", "Rock")
+	same.Off = true
+	f := &rules.File{Playlists: []rules.Rule{off, same}}
+	fx := []Fixed{{Name: "Mine", Off: true, Paths: []string{tracks[0].Path}}, {Name: "Rock", Paths: []string{tracks[6].Path}}}
+	p, err = BuildAll(root, f, fx, tracks, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var st []Status
+	for _, it := range p.Items {
+		st = append(st, it.Status)
+	}
+	if len(st) != 4 || st[0] != Off || st[1] != Off || st[2] != Off || st[3] != New || p.Pending() != 1 {
+		t.Fatalf("%v pending %d", st, p.Pending())
+	}
+	if res, err := p.Write(); err != nil || len(res.Written) != 1 || res.Written[0] != "MUSIC/Rock.m3u8" {
+		t.Fatalf("%+v %v", res, err)
+	}
+	if after, err := os.ReadFile(file); err != nil || string(after) != string(before) {
+		t.Fatalf("the copy on the player changed: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(root, "MUSIC", "Mine.m3u8")); !os.IsNotExist(err) {
+		t.Fatalf("an unticked playlist was written: %v", err)
+	}
+}

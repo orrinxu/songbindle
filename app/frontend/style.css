@@ -163,9 +163,12 @@ input[type=checkbox],input[type=radio]{accent-color:var(--tom);width:17px;height
 .dock>.lnk{text-align:center}
 
 /* playlists */
-.pl-two{flex:1;min-height:0;display:grid;grid-template-columns:212px 1fr;gap:18px}
+.pl-two{flex:1;min-height:0;display:grid;grid-template-columns:244px 1fr;gap:18px}
 .pl-list{overflow:auto;display:flex;flex-direction:column;gap:4px;align-items:stretch}
 .pl-list .lnk{padding:10px 8px;color:var(--ink2)}
+.pl-all{display:flex;flex-wrap:wrap;gap:8px;padding:2px 2px 8px}.pl-all .btn{flex:1;padding:0 8px}.pl-all .note{width:100%}
+.pl-row{display:flex;align-items:center;gap:8px;padding-left:4px;flex:none}.pl-row .pl-item{flex:1;min-width:0}
+.pl-row.off .mos{opacity:.45}
 .pl-item{display:flex;align-items:center;gap:12px;padding:8px;border:0;border-radius:14px;background:none;cursor:pointer;text-align:left;flex:none}
 .pl-item:hover:not(.on){background:var(--panel)}.pl-item.on{background:var(--inset)}
 .pl-item>span:last-child{display:flex;flex-direction:column;min-width:0;line-height:1.25}

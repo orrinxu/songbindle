@@ -30,6 +30,7 @@ type Rule struct {
 	Conds []Cond `json:"conditions"`
 	Sort  string `json:"sort,omitempty"` // "album" (default), "path", "added", "year", "shuffle"
 	Limit int    `json:"limit,omitempty"`
+	Off   bool   `json:"off,omitempty"` // unticked: not written, a copy already on the player stays
 }
 
 // File is a rules file: the playlists, and how to write them.

@@ -77,6 +77,7 @@ const viewOnPlayer = (main, live) => viewFiles(main, live, 'player');
 
 async function viewFiles(main, live, mode) {
   if (lm.mode !== mode) { lm.mode = mode; lmReset(); }
+  pc.onTicks = null;
   const { content } = frame(main, 'Music');
   content.classList.add('fill');
   let data;
@@ -111,8 +112,8 @@ function lmDraw(content, data, live) {
   const search = h('input', { type: 'search', id: 'lm-search', placeholder: 'Search every column', 'aria-label': 'Search every column', style: 'width:200px', value: lm.q });
   const count = h('span', { class: 'note', style: 'margin:0', id: 'lm-count', role: 'status' });
   const saved = h('span', { class: 'note', style: 'margin:0', id: 'lm-saved', role: 'status' });
-  const allBtn = h('button', { class: 'btn', type: 'button', id: 'lm-all' }, 'Select all');
-  const noneBtn = h('button', { class: 'btn', type: 'button', id: 'lm-none' }, 'Select none');
+  const allBtn = h('button', { class: 'btn', type: 'button', id: 'lm-all', title: 'Tick every song shown here' }, 'Select all');
+  const noneBtn = h('button', { class: 'btn', type: 'button', id: 'lm-none', title: 'Untick every song shown here' }, 'Deselect all');
   const rescan = h('button', { class: 'btn', type: 'button', title: isPc ? 'Look in your music folders for new files' : 'Read the player again', onclick: async () => {
     if (!isPc) { lm.rescan = true; showScreen('onplayer'); return; }
     content.replaceChildren(busy('Reading your music folders again'));

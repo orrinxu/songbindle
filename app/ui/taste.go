@@ -155,6 +155,7 @@ func (a *App) TasteSend(root string, items []SendItem) ([]string, error) {
 			if p.Storage == key && p.Origin == "taste" && strings.EqualFold(p.Name, name) {
 				pl = p
 				pl.Entries = nil
+				pl.Off = false // chosen again just now
 			}
 		}
 		if pl == nil {

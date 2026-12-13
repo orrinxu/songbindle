@@ -93,6 +93,7 @@ type ManualSummary struct {
 	Origin     string `json:"origin"`
 	Count      int    `json:"count"`
 	Unresolved int    `json:"unresolved"`
+	Off        bool   `json:"off"` // unticked: not sent to the player
 }
 
 // ManualList lists the manual playlists of the storage at root.
@@ -108,7 +109,7 @@ func (a *App) ManualList(root string) ([]ManualSummary, error) {
 	for i := range f.Playlists {
 		p := &f.Playlists[i]
 		if p.Storage == key {
-			out = append(out, ManualSummary{ID: p.ID, Name: p.Name, Origin: p.Origin, Count: p.Count(), Unresolved: p.Unresolved()})
+			out = append(out, ManualSummary{ID: p.ID, Name: p.Name, Origin: p.Origin, Count: p.Count(), Unresolved: p.Unresolved(), Off: p.Off})
 		}
 	}
 	return out, nil
@@ -194,6 +195,26 @@ func (a *App) ManualDelete(id string) error {
 	}
 	if !f.Delete(id) {
 		return errors.New("no such playlist")
+	}
+	return st.Save(f)
+}
+
+// ManualTick says which hand-made playlists go to the player. An unticked one
+// is kept in Songbindle, and a copy already on the player stays there.
+func (a *App) ManualTick(ids []string, on bool) error {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	st := a.mstore()
+	f, err := st.Load()
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		p := f.Find(id)
+		if p == nil {
+			return errors.New("no such playlist")
+		}
+		p.Off = !on
 	}
 	return st.Save(f)
 }
@@ -308,7 +329,7 @@ func (a *App) fixedFor(root string) ([]plan.Fixed, error) {
 		if p.Origin == "taste" {
 			kind = "taste"
 		}
-		out = append(out, plan.Fixed{Name: p.Name, Kind: kind, Paths: p.Paths()})
+		out = append(out, plan.Fixed{Name: p.Name, Kind: kind, Paths: p.Paths(), Off: p.Off})
 	}
 	return out, nil
 }

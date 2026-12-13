@@ -157,7 +157,12 @@ cd app && wails build      # app/build/bin/Songbindle.exe
   the bundle; *Songs* is the same library as a table with every column; *On the
   player* lists the files on the player, to play, delete (it asks first) or send
   to Language Study. Search ignores case and accents: `bjork` finds Björk,
-  `agaetis` finds Ágætis byrjun.
+  `agaetis` finds Ágætis byrjun. *Select all* and *Deselect all* act on what the
+  search shows.
+- **Playlists:** every playlist has a tick, and *Select all* / *Deselect all*. Only
+  ticked ones are written. An unticked one stays in Songbindle, and a copy
+  already on the player is neither changed nor removed. In the rules file it is
+  `"off": true`, which the command line `build` skips too.
 - **Playlists, by a rule:** the rule reads as a sentence, with a live match count
   (see above).
 - **Playlists, by hand:** the player's songs on the left, the playlist on the right. Drag

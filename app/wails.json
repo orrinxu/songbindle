@@ -8,7 +8,7 @@
   "author": { "name": "Songbindle contributors" },
   "info": {
     "productName": "Songbindle",
-    "productVersion": "0.2.1",
+    "productVersion": "0.2.2",
     "comments": "Playlists for Sony NW-A50-series players. MIT licence. Not affiliated with Sony."
   }
 }

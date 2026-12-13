@@ -286,7 +286,7 @@ async function viewWrite(main, live) {
   state.wrote = null;
   const groups = [
     ['new', 'New', '', '+', 'add-c'], ['updated', 'Updated', 'warn', '~', 'upd-c'], ['unchanged', 'Unchanged', 'mute', '=', 'same-c'],
-    ['blocked', 'Not written: name taken', 'warn', '≠', 'same-c'], ['clash', 'Not written: two rules, one file', 'warn', '≠', 'same-c'], ['empty', 'Skipped: no track matches', 'mute', '–', 'same-c'],
+    ['blocked', 'Not written: name taken', 'warn', '≠', 'same-c'], ['clash', 'Not written: two rules, one file', 'warn', '≠', 'same-c'], ['empty', 'Skipped: no track matches', 'mute', '–', 'same-c'], ['off', 'Not ticked: not written', 'mute', '–', 'same-c'],
   ];
   const left = h('div', null);
   for (const [st, label, cls, sym, symCls] of groups) {
@@ -297,7 +297,7 @@ async function viewWrite(main, live) {
       its.map(i => h('div', { class: 'dl' }, h('span', { class: 'sym ' + symCls }, sym), h('span', { class: 'nm', title: i.rel }, i.rel.split('/').pop()), h('span', { class: 'sp' }),
         i.kind && i.kind !== 'smart' ? h('span', { class: 'pill mute' }, i.kind === 'taste' ? 'from taste' : 'manual') : null,
         i.missing ? h('span', { class: 'pill warn', title: 'Tracks in the list that are no longer on the drive are left out' }, i.missing + ' not on drive') : null,
-        st === 'empty' ? null : h('span', { class: 'num' }, fmt(i.tracks) + ' tracks'),
+        st === 'empty' || st === 'off' ? null : h('span', { class: 'num' }, fmt(i.tracks) + ' tracks'),
         i.cut ? h('span', { class: 'pill warn' }, 'Cut at 999 (' + fmt(i.matched) + ')') : null))));
   }
   if (!p.items.length) left.append(h('div', { class: 'empty' }, 'No playlists to write. Make one on the Playlists screen.'));

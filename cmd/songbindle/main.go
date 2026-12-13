@@ -214,6 +214,10 @@ func build(root, rulesPath string, dry, force bool) error {
 	}
 	now := time.Now()
 	for _, r := range f.Playlists {
+		if r.Off {
+			fmt.Printf("skipped  %s: turned off in the rules\n", r.Name)
+			continue
+		}
 		list := r.Apply(tracks, now)
 		if len(list) == 0 {
 			fmt.Printf("skipped  %s: no tracks match\n", r.Name)

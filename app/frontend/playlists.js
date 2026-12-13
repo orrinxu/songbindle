@@ -4,7 +4,11 @@
 // are drawn by manual.js; lists built from pasted songs are made in taste.js and
 // then live here as hand-made ones.
 
-const pl = { kind: '', idx: -1, info: {}, infoRoot: '' };
+// Each playlist has a tick: only the ticked ones are written to the player. An
+// unticked one stays here, and a copy already on the player is left alone.
+
+const pl = { kind: '', idx: -1, info: {}, infoRoot: '', saving: Promise.resolve() };
+const setOff = (r, off) => { if (off) r.off = true; else delete r.off; return r; };
 
 const FIELD_LABEL = { albumartist: 'album artist', path: 'folder or file' };
 const OP_LABEL = { is: 'is', is_not: 'is not', contains: 'contains', not_contains: 'does not contain', within_days: 'in the last' };
@@ -61,15 +65,47 @@ async function viewPlaylists(main, live) {
     drawList(); drawPanel();
   }
 
-  function item(key, name, sub, on, fn) {
+  function item(key, name, sub, on, off, fn) {
     const inf = pl.info[key];
-    return h('button', { class: 'pl-item' + (on ? ' on' : ''), type: 'button', 'aria-current': on ? 'true' : null, onclick: fn },
-      mosaic(inf ? inf.tracks : []), h('span', null, h('b', null, name || '(no name)'), h('small', null, (inf ? songs(inf.n) + (inf.over ? ', too many' : '') : '') + (sub ? (inf ? ', ' : '') + sub : ''))));
+    const tick = h('input', { type: 'checkbox', checked: !off, 'data-k': key, 'aria-label': 'Send ' + (name || 'this playlist') + ' to the player', title: 'Send this playlist to the player', onchange: e => tickLists([key], e.target.checked) });
+    return h('div', { class: 'pl-row' + (off ? ' off' : '') }, tick, h('button', { class: 'pl-item' + (on ? ' on' : ''), type: 'button', 'aria-current': on ? 'true' : null, onclick: fn },
+      mosaic(inf ? inf.tracks : []), h('span', null, h('b', null, name || '(no name)'), h('small', null, (inf ? songs(inf.n) + (inf.over ? ', too many' : '') : '') + (sub ? (inf ? ', ' : '') + sub : '')))));
   }
+  const smartItem = i => item('s' + i, ed.file.playlists[i].name, '', pl.kind === 'smart' && pl.idx === i, !!ed.file.playlists[i].off, () => choose('smart', i));
+  const manualItem = m => item('m' + m.id, m.name, 'by hand', pl.kind === 'manual' && state.manualId === m.id, !!m.off, () => choose('manual', m.id));
+  const offNow = () => new Map([...ed.file.playlists.map((r, i) => ['s' + i, !!r.off]), ...manual.map(m => ['m' + m.id, !!m.off])]);
+
+  // tickLists changes only the ticks: a rule with unsaved edits keeps them
+  // unsaved. Saves run one after the other; a failed one puts its ticks back.
+  function tickLists(keys, on) {
+    const was = offNow(), file = JSON.parse(ed.saved);
+    const put = offOf => {
+      ed.file.playlists.forEach((r, i) => { const k = 's' + i; if (keys.includes(k)) { setOff(r, offOf(k)); if (file.playlists[i]) setOff(file.playlists[i], offOf(k)); } });
+      manual.forEach(m => { const k = 'm' + m.id; if (keys.includes(k)) m.off = offOf(k); });
+      ed.saved = JSON.stringify(file);
+      const at = listBox.contains(document.activeElement) ? document.activeElement : null, again = at && (at.id ? '#' + at.id : at.dataset.k ? '[data-k="' + at.dataset.k + '"]' : '');
+      drawList();
+      if (again) { const el = listBox.querySelector(again); if (el) (el.disabled ? listBox.querySelector('.pl-all .btn:not(:disabled)') : el).focus(); }
+    };
+    put(() => !on);
+    const rules = keys.some(k => k[0] === 's' && file.playlists[k.slice(1)]) ? JSON.parse(ed.saved) : null;
+    const ids = keys.filter(k => k[0] === 'm').map(k => k.slice(1));
+    pl.saving = pl.saving.then(async () => {
+      if (rules) await call('SaveRules', rules);
+      if (ids.length) await call('ManualTick', ids, on);
+      dock.done = ''; dockPlaylists();
+    }).catch(e => { put(k => was.get(k)); alert(msg(e)); });
+  }
+
   function drawList() {
+    const offs = [...offNow()], n = offs.filter(x => !x[1]).length;
     listBox.replaceChildren(
-      ...ed.file.playlists.map((r, i) => item('s' + i, r.name, '', pl.kind === 'smart' && pl.idx === i, () => choose('smart', i))),
-      ...manual.map(m => item('m' + m.id, m.name, 'by hand', pl.kind === 'manual' && state.manualId === m.id, () => choose('manual', m.id))),
+      offs.length ? h('div', { class: 'pl-all' },
+        h('button', { class: 'btn', type: 'button', id: 'pl-allon', disabled: n === offs.length, onclick: () => tickLists(offs.map(x => x[0]), true) }, 'Select all'),
+        h('button', { class: 'btn', type: 'button', id: 'pl-alloff', disabled: !n, onclick: () => tickLists(offs.map(x => x[0]), false) }, 'Deselect all'),
+        h('span', { class: 'note', role: 'status', id: 'pl-ticked' }, n + ' of ' + lists(offs.length) + ' ticked to send')) : null,
+      ...ed.file.playlists.map((r, i) => smartItem(i)),
+      ...manual.map(manualItem),
       !ed.file.playlists.length && !manual.length ? h('p', { class: 'note' }, 'No playlists yet.') : null,
       hasDrive ? h('button', { class: 'lnk', type: 'button', id: 'mimport', onclick: () => choose('import') }, 'Import one from the player') : null);
   }
@@ -146,9 +182,9 @@ async function viewPlaylists(main, live) {
 
     let timer = 0;
     function changed(nameOnly) {
-      ed.file.playlists[i] = normalize(rule);
+      ed.file.playlists[i] = setOff(normalize(rule), !!ed.file.playlists[i].off);
       marks();
-      const b = listBox.querySelectorAll('.pl-item')[i];
+      const b = listBox.querySelectorAll('.pl-row')[i];
       if (b) b.querySelector('b').textContent = rule.name || '(no name)';
       if (!nameOnly) { clearTimeout(timer); timer = setTimeout(preview, 250); }
     }
@@ -180,8 +216,8 @@ async function viewPlaylists(main, live) {
       try { r = await call('PreviewRule', state.root, normalize(rule)); } catch (e) { if (pv.isConnected) pv.replaceChildren(h('div', { class: 'warnbox' }, msg(e))); return; }
       if (!pv.isConnected) return;
       pl.info['s' + i] = { n: r.kept, over: r.over, tracks: r.sample };
-      const old = listBox.querySelectorAll('.pl-item')[i];
-      if (old) old.replaceWith(item('s' + i, rule.name, '', true, () => choose('smart', i)));
+      const old = listBox.querySelectorAll('.pl-row')[i];
+      if (old) old.replaceWith(smartItem(i));
       const max = state.info ? state.info.maxTracks : 999;
       pv.replaceChildren(
         h('div', { class: 'row' }, h('h3', { id: 'cnt' }, songs(r.kept) + (r.kept === 1 ? ' matches' : ' match')), r.total > r.kept && !r.over ? h('span', { class: 'note' }, fmt(r.total) + ' match, the limit keeps ' + fmt(r.kept) + '.') : null, h('span', { class: 'sp' }),
@@ -192,6 +228,7 @@ async function viewPlaylists(main, live) {
     }
 
     save.addEventListener('click', async () => {
+      await pl.saving;
       try { await call('SaveRules', ed.file); ed.saved = JSON.stringify(ed.file); marks(); status.textContent = 'Saved.'; dock.done = ''; dockPlaylists(); dockDraw(); } catch (e) { status.textContent = ''; alert(msg(e)); }
     });
     revert.addEventListener('click', () => { ed.file = JSON.parse(ed.saved); pl.info = {}; drawList(); drawPanel(); counts(); });
@@ -199,6 +236,7 @@ async function viewPlaylists(main, live) {
       if (!confirm('Delete the playlist “' + rule.name + '”? A copy already written to the player stays there.')) return;
       const keep = JSON.stringify(ed.file);
       ed.file.playlists.splice(i, 1);
+      await pl.saving;
       try { await call('SaveRules', ed.file); ed.saved = JSON.stringify(ed.file); } catch (e) { ed.file = JSON.parse(keep); alert(msg(e)); return; }
       pl.kind = ''; pl.info = {}; ed.idx = Math.max(0, i - 1);
       drawList(); drawPanel(); counts(); dockPlaylists();

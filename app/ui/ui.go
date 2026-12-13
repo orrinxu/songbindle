@@ -21,7 +21,7 @@ import (
 )
 
 // Version is shown in the window.
-const Version = "0.2.1"
+const Version = "0.2.2"
 
 // App is what the window can call. The methods are thin: the work is in
 // internal/. Everything that writes to a player goes through internal/drive,
@@ -101,9 +101,11 @@ func (a *App) Info() Info {
 
 // Storages lists the connected players and any folder picked by hand.
 func (a *App) Storages() []device.Storage {
-	cands := device.Candidates()
-	if env := os.Getenv("SONGBINDLE_DRIVE"); env != "" { // for tests and demos
-		cands = append(cands, filepath.SplitList(env)...)
+	var cands []string
+	if env := os.Getenv("SONGBINDLE_DRIVE"); env != "" { // for tests and demos: only these, never a real player that is plugged in
+		cands = filepath.SplitList(env)
+	} else {
+		cands = device.Candidates()
 	}
 	out := device.Detect(cands)
 	a.mu.Lock()

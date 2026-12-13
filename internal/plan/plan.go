@@ -34,6 +34,7 @@ const (
 	Blocked   Status = "blocked"   // a playlist Songbindle did not write has this name: left alone
 	Empty     Status = "empty"     // no track matches: nothing to write
 	Clash     Status = "clash"     // another rule already writes this file name
+	Off       Status = "off"       // unticked on the Playlists screen: not written, nothing removed
 )
 
 // Item is one playlist the rules would produce.
@@ -70,6 +71,7 @@ type Fixed struct {
 	Name  string
 	Kind  string
 	Paths []string
+	Off   bool // unticked: listed, never written
 }
 
 // Build compares every rule with the drive. It reads the drive and writes nothing.
@@ -128,6 +130,11 @@ func BuildAll(root string, f *rules.File, fixed []Fixed, tracks []library.Track,
 			return nil, err
 		}
 		it := Item{Name: r.Name, Kind: "smart", Rel: path.Join(dir, m3u.SafeName(r.Name)+style.Ext)}
+		if r.Off {
+			it.Status = Off
+			p.Items = append(p.Items, it)
+			continue
+		}
 		if err := add(it, r.Apply(tracks, now)); err != nil {
 			return nil, err
 		}
@@ -142,6 +149,11 @@ func BuildAll(root string, f *rules.File, fixed []Fixed, tracks []library.Track,
 			kind = "manual"
 		}
 		it := Item{Name: fx.Name, Kind: kind, Rel: path.Join(dir, m3u.SafeName(fx.Name)+style.Ext)}
+		if fx.Off {
+			it.Status = Off
+			p.Items = append(p.Items, it)
+			continue
+		}
 		var list []library.Track
 		for _, pth := range fx.Paths {
 			if t, ok := byPath[strings.ToLower(pth)]; ok {

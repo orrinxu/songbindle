@@ -137,6 +137,10 @@ async function viewTaste(main, live) {
     if (keyMissing) body.push(h('div', { class: 'warnbox', role: 'alert' }, h('span', { class: 'led warn', style: 'margin-top:6px' }), h('div', null, 'The Last.fm engine needs your own API key. ',
       h('button', { class: 'btn', type: 'button', onclick: () => showScreen('settings') }, 'Open Settings'))));
     if (T.proposals && !T.proposals.length) body.push(h('div', { class: 'empty' }, 'Nothing could be built: none of the seed tracks or similar artists are in this storage’s library.'));
+    if (T.proposals && T.proposals.length > 1) body.push(h('div', { class: 'row' },
+      h('button', { class: 'btn', type: 'button', id: 'tall', disabled: T.picked.size === T.proposals.length, onclick: () => { T.picked = new Set(T.proposals.map((_, i) => i)); drawSuggestions(); } }, 'Select all'),
+      h('button', { class: 'btn', type: 'button', id: 'tnone', disabled: !T.picked.size, onclick: () => { T.picked = new Set(); drawSuggestions(); } }, 'Deselect all'),
+      h('span', { class: 'note', role: 'status' }, T.picked.size + ' of ' + lists(T.proposals.length) + ' ticked')));
     (T.proposals || []).forEach((p, i) => body.push(proposalCard(p, i)));
     if (T.proposals && T.proposals.length) body.push(h('div', { class: 'note', style: 'margin:0' }, 'Nothing is written until you press Write to player, or approve it on the write review screen. Only the ticked playlists are written, and a playlist Songbindle did not make is never replaced.'));
     const w = T.wrote && h('div', { class: T.wrote.bad ? 'err' : 'note', style: 'margin:0', id: 'twrote', role: T.wrote.bad ? 'alert' : 'status' }, T.wrote.text);

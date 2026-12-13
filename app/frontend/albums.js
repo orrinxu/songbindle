@@ -4,7 +4,7 @@
 // the player" and is saved as the selection the sync uses. This file also draws
 // the Albums and Artists screens and the cover pictures.
 
-const pc = { data: null, key: null, rows: [], albums: [], sel: new Set(), stale: [], loading: null, loadKey: '', saveTimer: 0, saveText: '' };
+const pc = { data: null, key: null, rows: [], albums: [], sel: new Set(), stale: [], loading: null, loadKey: '', saveTimer: 0, saveText: '', onTicks: null };
 
 function pcDrop() { pc.data = null; pc.key = null; }
 
@@ -32,6 +32,7 @@ function pcChanged() {
   clearTimeout(pc.saveTimer);
   pcSaved('Saving…');
   pc.saveTimer = setTimeout(pcSave, 500);
+  if (pc.onTicks) pc.onTicks();
   dockDraw();
 }
 function pcSaved(t) {
@@ -183,18 +184,37 @@ function tickBtn(rows, name, after) {
   return b;
 }
 
+// pcBar is the row above the covers: search, Select all and Deselect all (both
+// act on what the search shows), how much is ticked, and whether it is saved.
+function pcBar(find, shown, after) {
+  const put = on => { shown().forEach(r => (on ? pc.sel.add(r.k) : pc.sel.delete(r.k))); pcChanged(); after(); };
+  const all = h('button', { class: 'btn', type: 'button', id: 'pc-all', title: 'Tick everything shown here', onclick: () => put(true) }, 'Select all');
+  const none = h('button', { class: 'btn', type: 'button', id: 'pc-none', title: 'Untick everything shown here', onclick: () => put(false) }, 'Deselect all');
+  const count = h('span', { class: 'note', id: 'pc-count', role: 'status' });
+  const bar = h('div', { class: 'lm-bar' }, find, all, none, count, h('span', { class: 'sp' }), h('span', { class: 'note', id: 'lm-saved', role: 'status' }));
+  bar.sync = () => {
+    const rows = shown(), c = pcCount(rows), t = rows.length === pc.rows.length ? c : pcCount(pc.rows);
+    count.textContent = fmt(t.on) + ' of ' + songs(t.n) + ' ticked' + (rows.length === pc.rows.length ? '' : ', ' + fmt(rows.length) + ' shown');
+    all.disabled = c.on === c.n; none.disabled = !c.on;
+  };
+  pc.onTicks = bar.sync;
+  return bar;
+}
+
 async function viewAlbums(main, live) {
   const search = h('input', { type: 'search', id: 'al-search', placeholder: 'Artist, album or song', 'aria-label': 'Find music', value: albUI.q });
-  const { content } = frame(main, 'Music', h('label', { class: 'find' }, icon('find', 18), search));
+  const { content } = frame(main, 'Music');
   content.classList.add('fill', 'albums');
   const d = await pcGate(content, live);
   if (!d) return;
+  let shown = [];
+  const bar = pcBar(h('label', { class: 'find' }, icon('find', 18), search), () => shown, () => { cards.forEach(el => el.sync()); const a = pc.albums.find(x => x.key === albUI.open); if (a) drawSheet(a); });
   const chip = h('div', { class: 'row', hidden: albUI.artist == null });
   if (albUI.artist != null) chip.append(h('button', { class: 'btn', type: 'button', id: 'al-allartists', onclick: () => { albUI.artist = null; albUI.top = 0; showScreen('albums'); } }, 'Show every artist'), h('b', null, (pc.albums.find(a => a.ak === albUI.artist) || {}).artist || ''));
   const grid = h('div', { class: 'grid', id: 'al-grid' });
   const scroll = h('div', { class: 'gridbox' }, ...pcNotes(d), chip, grid);
   const sheet = h('section', { class: 'sheet', id: 'al-sheet', hidden: true });
-  content.replaceChildren(scroll, sheet);
+  content.replaceChildren(bar, scroll, sheet);
 
   const cards = new Map();
   function card(a) {
@@ -234,6 +254,7 @@ async function viewAlbums(main, live) {
   function draw() {
     const terms = albUI.q.trim().toLowerCase().split(' ').filter(Boolean);
     const list = pc.albums.filter(a => (albUI.artist == null || a.ak === albUI.artist) && terms.every(t => a.s.includes(t)));
+    shown = list.flatMap(a => a.rows); bar.sync();
     grid.replaceChildren(...list.map(card));
     if (!list.length) grid.append(h('div', { class: 'empty' }, pc.albums.length ? 'Nothing matches “' + albUI.q + '”.' : 'No music was found in your folders. Add one in Settings.'));
     if (albUI.open && !list.some(a => a.key === albUI.open)) albUI.open = null;
@@ -250,10 +271,12 @@ async function viewAlbums(main, live) {
 
 async function viewArtists(main, live) {
   const search = h('input', { type: 'search', id: 'ar-search', placeholder: 'Artist', 'aria-label': 'Find an artist' });
-  const { content } = frame(main, 'Music', h('label', { class: 'find' }, icon('find', 18), search));
+  const { content } = frame(main, 'Music');
   content.classList.add('fill', 'albums');
   const d = await pcGate(content, live);
   if (!d) return;
+  let shown = [], cards = [];
+  const bar = pcBar(h('label', { class: 'find' }, icon('find', 18), search), () => shown, () => cards.forEach(el => el.sync()));
   const m = new Map();
   for (const a of pc.albums) {
     let g = m.get(a.ak);
@@ -263,7 +286,9 @@ async function viewArtists(main, live) {
   const grid = h('div', { class: 'grid', id: 'ar-grid' });
   const draw = () => {
     const q = search.value.trim().toLowerCase();
-    grid.replaceChildren(...[...m.values()].filter(g => g.key.includes(q)).map(g => {
+    const list = [...m.values()].filter(g => g.key.includes(q));
+    shown = list.flatMap(g => g.rows); bar.sync();
+    cards = list.map(g => {
       const st = h('span', { class: 'st' });
       const tick = tickBtn(g.rows, g.name, () => el.sync());
       const el = h('article', { class: 'alb artist' }, h('button', { class: 'alb-open', type: 'button', onclick: () => { albUI.artist = g.key; albUI.q = ''; albUI.open = null; albUI.top = 0; showScreen('albums'); } },
@@ -271,10 +296,11 @@ async function viewArtists(main, live) {
       el.sync = () => { st.textContent = pcStateText(pcCount(g.rows)); tick.sync(); };
       el.sync();
       return el;
-    }));
+    });
+    grid.replaceChildren(...cards);
     if (!grid.firstChild) grid.append(h('div', { class: 'empty' }, 'No artist matches.'));
   };
   search.addEventListener('input', draw);
-  content.replaceChildren(h('div', { class: 'gridbox' }, ...pcNotes(d), grid));
+  content.replaceChildren(bar, h('div', { class: 'gridbox' }, ...pcNotes(d), grid));
   draw();
 }
