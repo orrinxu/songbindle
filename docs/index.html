@@ -247,6 +247,7 @@
             <li><b>By a rule</b><span>A rule that reads as a sentence, on title, artist, album, genre, format, year and date added, with a live match count. Search ignores case and accents: <code>bjork</code> finds Björk.</span></li>
             <li><b>By hand</b><span>Drag tracks, albums or artists across, reorder, and keep within the player's 999-track limit. Import a playlist already on the player as an editable copy.</span></li>
             <li><b>From a song list</b><span>Build playlists from a pasted tracklist or a CSV export, matched to the music you already own: fully offline, or expanded with Last.fm's similar artists (only artist names are sent).</span></li>
+            <li><b>From a Spotify link</b><span>Paste a link to one of your own Spotify playlists and Songbindle rebuilds it, in the same order, from the songs on your player. Optional: see <a href="#spotify">how it works</a>.</span></li>
             <li><b>Format probe</b><span>Writes ten test playlists in different spellings plus an answer sheet, so you can see which format your player accepts, then removes them again.</span></li>
           </ul>
         </div>
@@ -302,8 +303,38 @@
           <div><dt>Firmware</dt><dd>Never touches the player's firmware or database.</dd></div>
           <div><dt>Your files</dt><dd>Never overwrites a playlist or file it did not write; everything it writes is recorded in <code>.songbindle.json</code>.</dd></div>
           <div><dt>Online services</dt><dd>Every online service is off until you switch it on, and each says exactly what it sends.</dd></div>
-          <div><dt>AI and keys</dt><dd>No AI model anywhere, and Songbindle ships no API keys (Last.fm uses a key of your own: see <a href="#lastfm">Last.fm</a> below).</dd></div>
+          <div><dt>AI and keys</dt><dd>No AI model anywhere, and Songbindle ships no API keys (<a href="#spotify">Spotify</a> and <a href="#lastfm">Last.fm</a> use a client ID or key of your own: see below).</dd></div>
         </dl>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="spotify" aria-labelledby="spotify-title">
+    <div class="wrap">
+      <h2 id="spotify-title">Your Spotify playlists, from your own files</h2>
+      <p class="sub">The player can't stream Spotify, but it can play the same songs if you own them. Songbindle reads the list of songs from Spotify and builds the playlist from your music. It downloads no music.</p>
+      <div class="lf">
+        <div>
+          <h3>How it works</h3>
+          <ul class="feats">
+            <li><b>Paste the link</b><span>On the Playlists screen, press “Paste a song list” and paste the link to your playlist. Songbindle asks Spotify for its songs, in order.</span></li>
+            <li><b>It finds the ones you own</b><span>Artists and titles are matched to the songs on your player, ignoring accents and endings such as “Remastered 2011”. You see how many were found, and can copy a list of the missing ones. So send your music to the player first.</span></li>
+            <li><b>Send it to the player</b><span>The result is an ordinary Songbindle playlist: edit it, tick it, send it.</span></li>
+            <li><b>What Spotify learns</b><span>Which playlist to read, and nothing about your library. Songbindle asks for permission to read your playlists and nothing else. “Disconnect” in Settings forgets the sign-in.</span></li>
+          </ul>
+          <p class="fine"><strong>Only playlists you own or collaborate on.</strong> Spotify doesn't give an app like this the songs of anyone else's. For those, add the songs to a new playlist of your own and use its link.</p>
+        </div>
+        <div>
+          <h3>Connect it once</h3>
+          <ol class="steps">
+            <li>You need a <b>Spotify Premium</b> account. Songbindle ships no Spotify keys, so you make a free client ID of your own.</li>
+            <li>Open <a href="https://developer.spotify.com/dashboard">developer.spotify.com/dashboard</a>, sign in and create an app. Any name will do. Tick <b>Web API</b>.</li>
+            <li>Redirect URI, exactly: <code>http://127.0.0.1:43821/callback</code></li>
+            <li>Copy the app's <b>Client ID</b> into Songbindle, under <b>Settings</b>, <b>Spotify playlist links</b>. The client secret is not needed.</li>
+            <li>Press <b>Connect Spotify</b> and approve it in your browser. Songbindle never sees your Spotify password.</li>
+          </ol>
+          <p class="fine">No Premium? Export the playlist to a CSV file with <a href="https://exportify.app">Exportify</a>, or paste the songs as <code class="nb">Artist - Title</code>, one per line. Neither needs a connection in Songbindle.</p>
+        </div>
       </div>
     </div>
   </section>
@@ -388,7 +419,7 @@ cd app &amp;&amp; wails build                         <span class="c"># desktop 
 <footer>
   <div class="wrap">
     <p>Songbindle is free and open-source software under the MIT licence. <a href="https://github.com/zanidnik-lgtm/songbindle">Source on GitHub</a>.</p>
-    <p>Not affiliated with or endorsed by Sony. Walkman is a trademark of Sony Group Corporation.</p>
+    <p>Not affiliated with or endorsed by Sony, Spotify or Last.fm. Walkman is a trademark of Sony Group Corporation; Spotify is a trademark of Spotify AB.</p>
   </div>
 </footer>
 
