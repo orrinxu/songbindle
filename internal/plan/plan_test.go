@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/zanidnik-lgtm/songbindle/internal/drive"
 	"github.com/zanidnik-lgtm/songbindle/internal/library"
 	"github.com/zanidnik-lgtm/songbindle/internal/rules"
 )
@@ -287,5 +288,41 @@ func TestUntickedIsNeitherWrittenNorRemoved(t *testing.T) {
 	}
 	if _, err := os.Stat(filepath.Join(root, "MUSIC", "Mine.m3u8")); !os.IsNotExist(err) {
 		t.Fatalf("an unticked playlist was written: %v", err)
+	}
+}
+
+func TestRenamedPlaylistRemovesItsOldFileOnly(t *testing.T) {
+	root := drv(t)
+	tracks := append(lib(5, "Jazz"), lib(3, "Rock")...)
+	p, _ := Build(root, &rules.File{Playlists: []rules.Rule{rule("Jazz", "Jazz")}}, tracks, now)
+	if _, err := p.Write(); err != nil {
+		t.Fatal(err)
+	}
+	// A probe Songbindle wrote, and a playlist of the person's own.
+	d, err := drive.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Write("MUSIC/SONGBINDLE PROBE 01.m3u8", []byte("#EXTM3U\n"), false); err != nil {
+		t.Fatal(err)
+	}
+	os.WriteFile(filepath.Join(root, "MUSIC", "Mine.m3u8"), []byte("#EXTM3U\n"), 0o644)
+
+	p, err = Build(root, &rules.File{Playlists: []rules.Rule{rule("Smooth", "Jazz")}}, tracks, now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(p.Retire) != 1 || p.Retire[0].Rel != "MUSIC/Jazz.m3u8" || p.Pending() != 2 {
+		t.Fatalf("retire %+v pending %d", p.Retire, p.Pending())
+	}
+	res, err := p.Write()
+	if err != nil || len(res.Removed) != 1 || len(res.Written) != 1 {
+		t.Fatalf("%+v %v", res, err)
+	}
+	for name, want := range map[string]bool{"Jazz.m3u8": false, "Smooth.m3u8": true, "Mine.m3u8": true, "SONGBINDLE PROBE 01.m3u8": true} {
+		_, err := os.Stat(filepath.Join(root, "MUSIC", name))
+		if (err == nil) != want {
+			t.Errorf("%s: exists=%v, want %v", name, err == nil, want)
+		}
 	}
 }

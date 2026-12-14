@@ -35,7 +35,21 @@ enum Screen: String, CaseIterable, Identifiable, Hashable {
 
 /// AppModel is what every screen shares: the engine's state that more than one
 /// screen shows (storages, the chosen storage, settings), and navigation.
-enum Inspect: Hashable { case album(String), macTrack(String), playerTrack(String) }
+enum Inspect: Hashable { case album(String), macTrack(String), playerTrack(String), navidromeAlbum(String), navidromePlaylist(String) }
+
+/// What the Navidrome server offers, and what is on the download list.
+/// Shared so the right sidebar can add to and take from the list.
+@MainActor
+@Observable
+final class NavidromeState {
+    var catalog: JSON = .null
+    var albums: Set<String> = []
+    var playlists: Set<String> = []
+    func album(_ id: String) -> JSON? { catalog["albums"].array.first { $0["id"].string == id } }
+    func playlist(_ id: String) -> JSON? { catalog["playlists"].array.first { $0["id"].string == id } }
+    func toggleAlbum(_ id: String) { if albums.contains(id) { albums.remove(id) } else { albums.insert(id) } }
+    func togglePlaylist(_ id: String) { if playlists.contains(id) { playlists.remove(id) } else { playlists.insert(id) } }
+}
 
 @MainActor
 @Observable
@@ -63,6 +77,7 @@ final class AppModel {
 
     /// The music on this Mac with the ticks (Music screen and bundle panel).
     let library = Library()
+    let navidrome = NavidromeState()
     /// Storage roots whose tags were read in this session (playlists can be checked then).
     var scanned: Set<String> = []
     /// Playlists the next send would write or update on the chosen storage.
@@ -80,6 +95,7 @@ final class AppModel {
         guard !r.isEmpty, scanned.contains(r) else { pendingPlaylists = []; return }
         if let p = try? await Core.shared.call("ReviewPlan", JSON(r)), r == root {
             pendingPlaylists = p["items"].array.filter { ["new", "updated"].contains($0["status"].string) }
+                + p["retire"].array.map { r in var o = r.object; o["status"] = "retire"; return .object(o) }
             pendingFor = r
         }
     }

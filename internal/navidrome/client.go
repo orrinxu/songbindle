@@ -234,6 +234,9 @@ type Album struct {
 	Duration  int    `json:"duration"`
 	Year      int    `json:"year"`
 	CoverArt  string `json:"coverArt"`
+	PlayCount int    `json:"playCount,omitempty"` // plays by this user (Navidrome)
+	Played    string `json:"played,omitempty"`    // when it was last played
+	Starred   string `json:"starred,omitempty"`   // when it was starred
 	Song      []Song `json:"song,omitempty"`
 }
 
@@ -266,6 +269,38 @@ func (c *Client) Albums(ctx context.Context) ([]Album, error) {
 			return all, nil
 		}
 	}
+}
+
+// AlbumLists are the server's ready-made lists, by their Subsonic names.
+var AlbumLists = map[string]bool{
+	"frequent": true, // most played by this user
+	"recent":   true, // played lately
+	"newest":   true, // added to the server lately
+	"starred":  true,
+	"highest":  true, // best rated
+	"random":   true,
+}
+
+// AlbumList returns one of the server's ready-made album lists, in its order.
+func (c *Client) AlbumList(ctx context.Context, kind string, size int) ([]Album, error) {
+	if !AlbumLists[kind] {
+		return nil, fmt.Errorf("unknown album list %q", kind)
+	}
+	if size <= 0 || size > 500 {
+		size = 500
+	}
+	var r struct {
+		AlbumList2 struct {
+			Album []Album `json:"album"`
+		} `json:"albumList2"`
+	}
+	if err := c.call(ctx, "getAlbumList2", url.Values{"type": {kind}, "size": {strconv.Itoa(size)}}, &r); err != nil {
+		return nil, err
+	}
+	if r.AlbumList2.Album == nil {
+		return []Album{}, nil
+	}
+	return r.AlbumList2.Album, nil
 }
 
 // Album returns one album with its songs.

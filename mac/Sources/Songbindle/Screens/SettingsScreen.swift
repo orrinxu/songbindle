@@ -49,11 +49,17 @@ struct SettingsScreen: View {
 func saveSettings(_ model: AppModel, _ extra: [String: JSON], ok: String = "Saved.") async -> Bool {
     var input: [String: JSON] = ["deviceColor": model.settings["deviceColor"], "deviceModel": model.settings["deviceModel"]]
     for (k, v) in extra { input[k] = v }
+    // Shown at once, so a toggle does not flick back while it is saved.
+    let before = model.settings
+    var shown = before.object
+    for (k, v) in extra { shown[k] = v }
+    model.settings = .object(shown)
     do {
         model.settings = try await Core.shared.call("SaveSettings", .object(input))
         model.show(ok)
         return true
     } catch {
+        model.settings = before
         model.show(error)
         return false
     }
@@ -197,11 +203,7 @@ private struct PlayerDrawingSection: View {
             Picker("Colour", selection: Binding(
                 get: { model.settings["deviceColor"].string },
                 set: { c in
-                    Task {
-                        var input: [String: JSON] = ["deviceColor": .string(c), "deviceModel": model.settings["deviceModel"]]
-                        input["deviceModel"] = model.settings["deviceModel"]
-                        do { model.settings = try await Core.shared.call("SaveSettings", .object(input)) } catch { model.show(error) }
-                    }
+                    Task { _ = await saveSettings(model, ["deviceColor": .string(c)], ok: "Saved.") }
                 }
             )) {
                 ForEach(DeviceColour.all, id: \.key) { c in

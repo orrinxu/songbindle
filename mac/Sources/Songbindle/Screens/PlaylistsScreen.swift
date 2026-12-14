@@ -451,7 +451,7 @@ private struct RuleEditor: View {
         }
         .confirmationDialog("Delete the playlist “\(rules[index].name)”?", isPresented: $confirmDelete) {
             Button("Delete", role: .destructive) { delete() }
-        } message: { Text("A copy already written to the player stays there.") }
+        } message: { Text("Its file on the player is removed the next time you send.") }
     }
 
     /// The rule as a sentence: "Every song where genre is Jazz and year is from 1960".
@@ -618,7 +618,7 @@ private struct ManualEditor: View {
             Button("Delete", role: .destructive) {
                 Task { if await guarded({ try await Core.shared.call("ManualDelete", JSON(id)) }) != nil { gone() } }
             }
-        } message: { Text("A copy already written to the player stays there.") }
+        } message: { Text("Its file on the player is removed the next time you send.") }
     }
 
     private var playable: [JSON] { view["entries"].array.filter { !$0["path"].string.isEmpty && !$0["missing"].bool } }
@@ -732,7 +732,7 @@ private struct ManualEditor: View {
         Task {
             if let v = await guarded({ try await Core.shared.call("ManualRename", JSON(model.root), JSON(id), JSON(n)) }) {
                 view = v
-                notice = "Renamed. The next send writes it under the new name; the file with the old name stays on the player until you delete it."
+                notice = "Renamed. The next send writes it under the new name and removes the old file."
                 changed()
             } else { name = view["name"].string }
         }

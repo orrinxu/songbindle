@@ -58,11 +58,15 @@ type Plan struct {
 	Style   m3u.Style         `json:"style"`
 	Items   []Item            `json:"items"`
 	Foreign []device.Playlist `json:"foreign"` // playlists on the drive that Songbindle did not write
+	// Retire lists playlist files Songbindle wrote that no playlist makes any
+	// more (one that was renamed or deleted). Write removes them.
+	Retire []device.Playlist `json:"retire"`
 }
 
 // Result is what Write did.
 type Result struct {
 	Written []string `json:"written"`
+	Removed []string `json:"removed"`
 }
 
 // Fixed is a playlist with an explicit, ordered track list (a manual playlist,
@@ -166,9 +170,17 @@ func BuildAll(root string, f *rules.File, fixed []Fixed, tracks []library.Track,
 			return nil, err
 		}
 	}
+	made := map[string]bool{}
+	for _, it := range p.Items {
+		made[strings.ToLower(it.Rel)] = true
+	}
+	p.Retire = []device.Playlist{}
 	for _, pl := range device.Playlists(root, d) {
-		if !pl.Owned {
+		switch {
+		case !pl.Owned:
 			p.Foreign = append(p.Foreign, pl)
+		case !made[strings.ToLower(pl.Rel)] && !strings.HasPrefix(strings.ToUpper(path.Base(pl.Rel)), "SONGBINDLE PROBE "):
+			p.Retire = append(p.Retire, pl)
 		}
 	}
 	if p.Foreign == nil {
@@ -201,14 +213,14 @@ func (p *Plan) Pending() int {
 			n++
 		}
 	}
-	return n
+	return n + len(p.Retire)
 }
 
 // Write puts the new and updated files of this plan on the drive, byte for
 // byte as they were reviewed. It never forces: drive.Write refuses a file it
 // does not own, and Write stops at the first refusal.
 func (p *Plan) Write() (Result, error) {
-	res := Result{Written: []string{}}
+	res := Result{Written: []string{}, Removed: []string{}}
 	d, err := drive.Open(p.Root)
 	if err != nil {
 		return res, err
@@ -221,6 +233,12 @@ func (p *Plan) Write() (Result, error) {
 			return res, fmt.Errorf("%s: %w", it.Rel, err)
 		}
 		res.Written = append(res.Written, it.Rel)
+	}
+	for _, pl := range p.Retire {
+		if err := d.Remove(pl.Rel); err != nil {
+			return res, fmt.Errorf("%s: %w", pl.Rel, err)
+		}
+		res.Removed = append(res.Removed, pl.Rel)
 	}
 	return res, nil
 }

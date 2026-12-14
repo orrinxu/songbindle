@@ -8,17 +8,24 @@ struct NavidromeScreen: View {
 
     enum Tab: String, CaseIterable { case albums = "Albums", playlists = "Playlists", scrobbles = "Plays" }
     @ViewState private var tab: Tab = .albums
-    @ViewState private var catalog: JSON = .null
     @ViewState private var loading = false
     @ViewState private var error: String?
     @ViewState private var query = ""
-    @ViewState private var tickedAlbums: Set<String> = []
-    @ViewState private var tickedPlaylists: Set<String> = []
+    @ViewState private var chosenPlaylist: String?
+    enum Shelf: String, CaseIterable {
+        case all = "All albums", frequent = "Most played", recent = "Played lately", newest = "Added lately", starred = "Starred", highest = "Top rated", random = "Random"
+        var kind: String { "\(self)" }
+    }
+    @ViewState private var shelf: Shelf = .all
+    @ViewState private var shelfAlbums: [JSON] = []
+    @ViewState private var shelfLoading = false
     @ViewState private var status: JSON = .null
     @ViewState private var listeners: [(String, UUID)] = []
     @ViewState private var editing = false
 
     private var connected: Bool { model.settings["navidromeConnected"].bool }
+    private var nd: NavidromeState { model.navidrome }
+    private var catalog: JSON { model.navidrome.catalog }
 
     /// "ann · at home (http://192.168.1.10:4533)" — which address is in use.
     private var subtitle: String {
@@ -92,7 +99,7 @@ struct NavidromeScreen: View {
         loading = true
         defer { loading = false }
         do {
-            catalog = try await Core.shared.call("NavidromeBrowse")
+            model.navidrome.catalog = try await Core.shared.call("NavidromeBrowse")
             error = nil
         } catch {
             self.error = error.localizedDescription
@@ -110,15 +117,15 @@ struct NavidromeScreen: View {
                 status = (try? await Core.shared.call("NavidromeDownloadStatus")) ?? .null
                 throw error
             }
-            tickedAlbums = []
-            tickedPlaylists = []
+            if albums.isEmpty == false { nd.albums.subtract(albums) }
+            if playlists.isEmpty == false { nd.playlists.subtract(playlists) }
         }
     }
 
     // MARK: Albums
 
     private var filteredAlbums: [JSON] {
-        let all = catalog["albums"].array
+        let all = shelf == .all ? catalog["albums"].array : shelfAlbums
         let q = query.trimmingCharacters(in: .whitespaces)
         guard !q.isEmpty else { return all }
         return all.filter { $0["name"].string.localizedCaseInsensitiveContains(q) || $0["artist"].string.localizedCaseInsensitiveContains(q) }
@@ -129,28 +136,59 @@ struct NavidromeScreen: View {
         let sent = Set(catalog["sent"].strings)
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
-                TextField("Find an album or artist", text: $query).textFieldStyle(.roundedBorder).frame(maxWidth: 320)
+                Picker("Show", selection: $shelf) { ForEach(Shelf.allCases, id: \.self) { Text($0.rawValue) } }
+                    .fixedSize()
+                TextField("Find an album or artist", text: $query).textFieldStyle(.roundedBorder).frame(maxWidth: 260)
                 Text(Fmt.plural(filteredAlbums.count, "album")).foregroundStyle(.secondary)
                 Spacer()
-                if loading { ProgressView().controlSize(.small) }
-                Button("Reload") { Task { await load() } }
-                Button("Download \(tickedAlbums.isEmpty ? "" : Fmt.plural(tickedAlbums.count, "album"))") {
-                    download(albums: Array(tickedAlbums), playlists: [])
+                if loading || shelfLoading { ProgressView().controlSize(.small) }
+                Button("Reload") { Task { await load(); await loadShelf() } }
+                if shelf != .all, !filteredAlbums.isEmpty {
+                    Button("Add all \(filteredAlbums.count)") { nd.albums.formUnion(filteredAlbums.map { $0["id"].string }) }
+                        .help("Put every album in this list on the download list")
+                }
+                if !nd.albums.isEmpty { Button("Clear list") { nd.albums = [] } }
+                Button(nd.albums.isEmpty ? "Download" : "Download \(Fmt.plural(nd.albums.count, "album"))") {
+                    download(albums: Array(nd.albums), playlists: [])
                 }
                 .buttonStyle(.borderedProminent).tint(.brandDeep)
-                .disabled(tickedAlbums.isEmpty || running)
+                .disabled(nd.albums.isEmpty || running)
             }
+            Note("Click an album to see its songs. Use the round button on a cover, or Add in the sidebar, to put it on the download list.")
             ScrollView {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 190), spacing: 16)], spacing: 18) {
                     ForEach(filteredAlbums, id: \.self) { al in
-                        AlbumTile(album: al, ticked: tickedAlbums.contains(al["id"].string), downloaded: downloaded.contains(al["id"].string), sent: sent.contains(al["id"].string)) {
-                            let id = al["id"].string
-                            if tickedAlbums.contains(id) { tickedAlbums.remove(id) } else { tickedAlbums.insert(id) }
-                        }
+                        let id = al["id"].string
+                        AlbumTile(album: al, rank: shelf == .frequent ? al["playCount"].int : nil, open: model.inspect == .navidromeAlbum(id), ticked: nd.albums.contains(id),
+                                  downloaded: downloaded.contains(id), sent: sent.contains(id),
+                                  select: { model.inspect = model.inspect == .navidromeAlbum(id) ? nil : .navidromeAlbum(id) },
+                                  toggle: { nd.toggleAlbum(id) })
                     }
                 }
                 .padding(.vertical, 4)
+                if shelf != .all && !shelfLoading && filteredAlbums.isEmpty {
+                    ContentUnavailableView("Nothing here yet", systemImage: "music.note.list",
+                                           description: Text(shelf == .starred ? "Star albums in Navidrome and they show up here." : shelf == .highest ? "Rate albums in Navidrome and they show up here." : "Play music from Navidrome and this list fills up."))
+                }
             }
+        }
+        .task(id: shelf) { await loadShelf() }
+    }
+
+    private func loadShelf() async {
+        guard shelf != .all else { return }
+        let want = shelf
+        shelfLoading = true
+        defer { if want == shelf { shelfLoading = false } }
+        do {
+            let list = try await Core.shared.call("NavidromeAlbumList", JSON(want.kind), JSON(want == .random ? 60 : 200)).array
+            guard want == shelf else { return }
+            shelfAlbums = list
+            error = nil
+        } catch {
+            guard want == shelf else { return }
+            shelfAlbums = []
+            self.error = error.localizedDescription
         }
     }
 
@@ -170,24 +208,25 @@ struct NavidromeScreen: View {
                         model.library.drop(); model.changed()
                     }
                 }
-                Button("Download \(tickedPlaylists.isEmpty ? "" : Fmt.plural(tickedPlaylists.count, "playlist"))") {
-                    download(albums: [], playlists: Array(tickedPlaylists))
+                Button(nd.playlists.isEmpty ? "Download" : "Download \(Fmt.plural(nd.playlists.count, "playlist"))") {
+                    download(albums: [], playlists: Array(nd.playlists))
                 }
                 .buttonStyle(.borderedProminent).tint(.brandDeep)
-                .disabled(tickedPlaylists.isEmpty || running)
+                .disabled(nd.playlists.isEmpty || running)
             }
-            Table(catalog["playlists"].array) {
+            Table(catalog["playlists"].array, selection: $chosenPlaylist) {
                 TableColumn("") { (p: JSON) in
                     Toggle("", isOn: Binding(
-                        get: { tickedPlaylists.contains(p["id"].string) },
-                        set: { on in if on { tickedPlaylists.insert(p["id"].string) } else { tickedPlaylists.remove(p["id"].string) } }
-                    )).labelsHidden()
+                        get: { nd.playlists.contains(p["id"].string) },
+                        set: { on in if on { nd.playlists.insert(p["id"].string) } else { nd.playlists.remove(p["id"].string) } }
+                    )).labelsHidden().help("Put on the download list")
                 }.width(28)
                 TableColumn("Name") { (p: JSON) in Text(p["name"].string) }
                 TableColumn("Songs") { (p: JSON) in Text(Fmt.count(p["songCount"].int)).monospacedDigit() }.width(70)
                 TableColumn("Length") { (p: JSON) in Text(Fmt.duration(p["duration"].int)).monospacedDigit() }.width(80)
                 TableColumn("Owner") { (p: JSON) in Text(p["owner"].string).foregroundStyle(.secondary) }.width(120)
             }
+            .onChange(of: chosenPlaylist) { _, id in model.inspect = id.map { .navidromePlaylist($0) } }
         }
     }
 }
@@ -202,38 +241,157 @@ extension JSON: Identifiable {
 
 private struct AlbumTile: View {
     let album: JSON
+    /// Plays, shown on the "Most played" list.
+    var rank: Int? = nil
+    /// Its details are in the right sidebar.
+    let open: Bool
+    /// On the download list.
     let ticked: Bool
     let downloaded: Bool
     var sent = false
+    let select: () -> Void
     let toggle: () -> Void
     @ViewState private var cover = ""
+    @ViewState private var hover = false
 
     var body: some View {
-        Button(action: toggle) {
-            VStack(alignment: .leading, spacing: 6) {
-                ZStack(alignment: .topTrailing) {
-                    RemoteImage(source: cover)
-                        .frame(width: 150, height: 150).clipped()
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(ticked ? Color.brand : .clear, lineWidth: 3))
-                    if ticked || downloaded {
-                        Image(systemName: ticked ? "checkmark.circle.fill" : sent ? "ipod" : "arrow.down.circle.fill")
-                            .font(.title2).symbolRenderingMode(.palette)
-                            .foregroundStyle(.white, ticked ? Color.brandDeep : Color.secondary)
-                            .padding(6)
-                    }
+        VStack(alignment: .leading, spacing: 6) {
+            ZStack {
+                RemoteImage(source: cover)
+                    .frame(width: 150, height: 150).clipped()
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(open ? Color.accentColor : ticked ? Color.brand : .clear, lineWidth: 3))
+                if downloaded {
+                    Image(systemName: sent ? "ipod" : "arrow.down.circle.fill")
+                        .font(.title3).symbolRenderingMode(.palette)
+                        .foregroundStyle(.white, Color.black.opacity(0.55))
+                        .padding(6)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                        .help(sent ? "Already on the player" : "Already downloaded")
                 }
-                Text(album["name"].string).font(.callout.weight(.medium)).lineLimit(1)
-                Text(album["artist"].string + (album["year"].int > 0 ? " · \(album["year"].int)" : "")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                Text(Fmt.plural(album["songCount"].int, "song") + (sent ? " · on the player" : downloaded ? " · downloaded" : "")).font(.caption2).foregroundStyle(.tertiary)
+                if ticked || hover {
+                    Button(action: toggle) {
+                        Image(systemName: ticked ? "checkmark.circle.fill" : "plus.circle.fill")
+                            .font(.title2).symbolRenderingMode(.palette)
+                            .foregroundStyle(.white, ticked ? Color.brandDeep : Color.black.opacity(0.6))
+                    }
+                    .buttonStyle(.plain)
+                    .help(ticked ? "Take off the download list" : "Add to the download list")
+                    .padding(6)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                }
             }
-            .frame(width: 150)
+            .frame(width: 150, height: 150)
+            Text(album["name"].string).font(.callout.weight(.medium)).lineLimit(1)
+            Text(album["artist"].string + (album["year"].int > 0 ? " · \(album["year"].int)" : "")).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            Text((rank.map { Fmt.plural($0, "play") + " · " } ?? "") + Fmt.plural(album["songCount"].int, "song") + (ticked ? " · to download" : sent ? " · on the player" : downloaded ? " · downloaded" : "")).font(.caption2).foregroundStyle(ticked ? Color.brandDeep : Color.secondary)
         }
-        .buttonStyle(.plain)
+        .frame(width: 150)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: select)
+        .onHover { hover = $0 }
+        .contextMenu {
+            Button(ticked ? "Take off the download list" : "Add to the download list", action: toggle)
+            Button("Show songs", action: select)
+        }
         .task(id: album["coverArt"].string) {
             let art = album["coverArt"].string
             guard !art.isEmpty else { return }
             cover = (try? await Core.shared.call("NavidromeCoverURL", JSON(art), JSON(300)).string) ?? ""
+        }
+    }
+}
+
+/// The right sidebar for an album or playlist on the server: its songs, and
+/// a button to put it on the download list.
+struct NavidromeDetail: View {
+    @Environment(AppModel.self) private var model
+    let id: String
+    let isAlbum: Bool
+    @ViewState private var full: JSON = .null
+    @ViewState private var error: String?
+    @ViewState private var cover = ""
+
+    var body: some View {
+        let nd = model.navidrome
+        let base = (isAlbum ? nd.album(id) : nd.playlist(id)) ?? full
+        let picked = isAlbum ? nd.albums.contains(id) : nd.playlists.contains(id)
+        let downloaded = isAlbum && nd.catalog["downloaded"].strings.contains(id)
+        let sent = isAlbum && nd.catalog["sent"].strings.contains(id)
+        let songs = full[isAlbum ? "song" : "entry"].array
+        ScrollView {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text(isAlbum ? "Album on Navidrome" : "Playlist on Navidrome").font(.caption).foregroundStyle(.secondary)
+                    Spacer()
+                    Button { model.inspect = nil } label: { Image(systemName: "xmark") }.buttonStyle(.borderless).help("Close")
+                }
+                RemoteImage(source: cover)
+                    .aspectRatio(1, contentMode: .fit)
+                    .frame(maxWidth: .infinity)
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                Text(base["name"].string).font(.title3.weight(.semibold)).textSelection(.enabled)
+                Text(isAlbum ? base["artist"].string + (base["year"].int > 0 ? " · \(base["year"].int)" : "") : "By " + base["owner"].string)
+                    .foregroundStyle(.secondary)
+                Text(Fmt.plural(base["songCount"].int, "song") + " · " + Fmt.duration(base["duration"].int)
+                     + (sent ? " · on the player" : downloaded ? " · downloaded" : ""))
+                    .font(.caption).foregroundStyle(.secondary)
+                if picked {
+                    Button { isAlbum ? nd.toggleAlbum(id) : nd.togglePlaylist(id) } label: {
+                        Label("On the download list", systemImage: "checkmark").frame(maxWidth: .infinity)
+                    }.controlSize(.large).help("Click to take it off")
+                } else {
+                    Button { isAlbum ? nd.toggleAlbum(id) : nd.togglePlaylist(id) } label: {
+                        Label(downloaded ? "Download again" : "Add to the download list", systemImage: "plus").frame(maxWidth: .infinity)
+                    }.buttonStyle(.borderedProminent).tint(.brandDeep).controlSize(.large)
+                }
+                if downloaded { Note(sent ? "Every song is already on the player." : "Every song is already on this Mac; Send copies it to the player.") }
+                Divider()
+                if let error {
+                    ErrorText(message: error)
+                } else if full.isNull {
+                    ProgressView().frame(maxWidth: .infinity)
+                } else {
+                    ForEach(Array(songs.enumerated()), id: \.offset) { i, song in
+                        HStack(alignment: .firstTextBaseline, spacing: 8) {
+                            Text(isAlbum ? (song["track"].int > 0 ? "\(song["track"].int)" : "") : "\(i + 1)")
+                                .font(.caption).monospacedDigit().foregroundStyle(.secondary).frame(width: 22, alignment: .trailing)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(song["title"].string).lineLimit(1)
+                                if !isAlbum || song["artist"].string != base["artist"].string {
+                                    Text(song["artist"].string).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                            }
+                            Spacer(minLength: 4)
+                            Text(Fmt.duration(song["duration"].int)).font(.caption).monospacedDigit().foregroundStyle(.secondary)
+                        }
+                        .help(song["suffix"].string.uppercased() + " · " + Fmt.size(song["size"].int64))
+                    }
+                }
+            }
+            .padding(14)
+        }
+        .task(id: id) {
+            full = .null
+            error = nil
+            cover = ""
+            let art = base["coverArt"].string
+            if !art.isEmpty, let u = try? await Core.shared.call("NavidromeCoverURL", JSON(art), JSON(600)).string {
+                if Task.isCancelled { return }
+                cover = u
+            }
+            do {
+                let v = try await Core.shared.call(isAlbum ? "NavidromeAlbum" : "NavidromePlaylist", JSON(id))
+                if Task.isCancelled { return }
+                full = v
+                if cover.isEmpty, !v["coverArt"].string.isEmpty,
+                   let u = try? await Core.shared.call("NavidromeCoverURL", v["coverArt"], JSON(600)).string, !Task.isCancelled {
+                    cover = u
+                }
+            } catch {
+                if Task.isCancelled { return }
+                self.error = error.localizedDescription
+            }
         }
     }
 }

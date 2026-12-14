@@ -264,6 +264,18 @@ func (a *App) NavidromeBrowse() (*NavidromeCatalog, error) {
 
 func albumKey(artist, album string) string { return strings.ToLower(artist + "\x00" + album) }
 
+// NavidromeAlbumList is one of the server's ready-made lists: "frequent"
+// (most played), "recent", "newest", "starred", "highest" or "random".
+func (a *App) NavidromeAlbumList(kind string, size int) ([]navidrome.Album, error) {
+	c, _, err := a.ndClient()
+	if err != nil {
+		return nil, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	return c.AlbumList(ctx, kind, size)
+}
+
 // NavidromeAlbum returns one album with its songs.
 func (a *App) NavidromeAlbum(id string) (navidrome.Album, error) {
 	c, _, err := a.ndClient()

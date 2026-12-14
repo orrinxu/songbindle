@@ -19,6 +19,10 @@ struct DetailPanel: View {
             case .playerTrack(let path):
                 TrackInfoPanel(key: model.root + "|" + path) { try await Core.shared.call("PlayerTrackInfo", JSON(model.root), JSON(path)) } close: { model.inspect = nil }
                     .padding(10)
+            case .navidromeAlbum(let id):
+                NavidromeDetail(id: id, isAlbum: true)
+            case .navidromePlaylist(let id):
+                NavidromeDetail(id: id, isAlbum: false)
             case nil:
                 gone
             }

@@ -49,6 +49,12 @@ func (f *fakeServer) handler(t *testing.T) http.Handler {
 			json.NewEncoder(w).Encode(ok(map[string]any{"type": "navidrome", "serverVersion": "0.53.3"}))
 		case "getAlbum":
 			json.NewEncoder(w).Encode(ok(map[string]any{"album": map[string]any{"id": "al1", "name": "OK: Computer?", "song": f.songs}}))
+		case "getAlbumList2":
+			list := []any{map[string]any{"id": "al1", "name": "OK: Computer?", "playCount": 42}, map[string]any{"id": "al2", "name": "Kid A", "playCount": 7}}
+			if q.Get("type") != "frequent" || q.Get("size") != "100" {
+				list = nil
+			}
+			json.NewEncoder(w).Encode(ok(map[string]any{"albumList2": map[string]any{"album": list}}))
 		case "getPlaylists":
 			json.NewEncoder(w).Encode(ok(map[string]any{"playlists": map[string]any{"playlist": []any{map[string]any{"id": "p1", "name": "Mix", "songCount": 2}}}}))
 		case "search3":
@@ -187,5 +193,16 @@ func TestSendPlaysMatchesAndNeverRepeats(t *testing.T) {
 	other, _ := LoadSentLog(path, "https://another.server")
 	if len(other.Sent) != 0 {
 		t.Fatal("the record of one server was used for another")
+	}
+}
+
+func TestAlbumListKeepsTheServersOrder(t *testing.T) {
+	_, c := setup(t)
+	got, err := c.AlbumList(context.Background(), "frequent", 100)
+	if err != nil || len(got) != 2 || got[0].ID != "al1" || got[0].PlayCount != 42 || got[1].ID != "al2" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	if _, err := c.AlbumList(context.Background(), "everything; drop", 10); err == nil {
+		t.Fatal("an unknown list was asked for")
 	}
 }

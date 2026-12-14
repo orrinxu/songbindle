@@ -502,7 +502,8 @@ private struct PlaylistChanges: View {
     private var content: some View {
         let p = plan
         let items = p["items"].array
-        let pending = items.filter { ["new", "updated"].contains($0["status"].string) }.count
+        let retire = p["retire"].array
+        let pending = items.filter { ["new", "updated"].contains($0["status"].string) }.count + retire.count
         let s = p["style"]
         let styleText = [s["ext"].string, s["bom"].bool ? "BOM" : "no BOM", s["fromRoot"].bool ? "paths from root" : "relative", s["backslash"].bool ? "\\" : "/", s["extended"].bool ? "extended" : "plain", s["crlf"].bool ? "CRLF" : "LF"].joined(separator: ", ")
         return VStack(spacing: 0) {
@@ -537,6 +538,15 @@ private struct PlaylistChanges: View {
                         }
                     }
                     VStack(alignment: .leading, spacing: 12) {
+                        if !retire.isEmpty {
+                            GroupBox {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text("Removed: \(Fmt.plural(retire.count, "old playlist file"))").bold().foregroundStyle(Color.warn)
+                                    ForEach(retire, id: \.self) { f in Text(f["name"].string).font(.callout).foregroundStyle(.secondary).help(f["rel"].string) }
+                                    Note("Songbindle wrote these for playlists that were renamed or deleted since. Only files Songbindle wrote are ever removed.")
+                                }.frame(maxWidth: .infinity, alignment: .leading).padding(4)
+                            }
+                        }
                         GroupBox {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text("Not touched: \(Fmt.plural(p["foreign"].array.count, "playlist")) Songbindle did not write").bold()
@@ -560,13 +570,13 @@ private struct PlaylistChanges: View {
                 Text(written ?? "Nothing has been written yet.").foregroundStyle(.secondary)
                 Spacer()
                 Button("Review again") { written = nil; Task { await load() } }
-                Button(pending > 0 ? "Write \(Fmt.plural(pending, "playlist"))" : "Nothing to write") {
+                Button(pending > 0 ? "Write \(Fmt.plural(pending, "change"))" : "Nothing to write") {
                     writing = true
                     Task {
                         defer { writing = false }
                         do {
                             let r = try await Core.shared.call("WritePlan", p["id"])
-                            written = "Wrote \(Fmt.plural(r["written"].array.count, "playlist")). Eject the player and let it rebuild its database."
+                            written = "Wrote \(Fmt.plural(r["written"].array.count, "playlist"))" + (r["removed"].array.isEmpty ? "" : " and removed \(Fmt.plural(r["removed"].array.count, "old file"))") + ". Eject the player and let it rebuild its database."
                             await load()
                             await model.refreshStorages()
                         } catch { model.show(error) }

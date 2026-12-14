@@ -161,7 +161,7 @@ struct BundlePanel: View {
                         Image(systemName: "music.note.list").frame(width: 38, height: 38).background(.quaternary, in: RoundedRectangle(cornerRadius: 4))
                         VStack(alignment: .leading, spacing: 1) {
                             Text(p["name"].string.isEmpty ? (p["rel"].string as NSString).lastPathComponent : p["name"].string).font(.callout.weight(.medium)).lineLimit(1)
-                            Text("Playlist, " + Fmt.plural(p["tracks"].int, "song")).font(.caption).foregroundStyle(.secondary)
+                            Text(p["status"].string == "retire" ? "Old file, removed from the player" : "Playlist, " + Fmt.plural(p["tracks"].int, "song")).font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }
@@ -249,9 +249,10 @@ struct BundlePanel: View {
             running = Run(text: "Writing the playlists…", fraction: 1, detail: "The player’s songs are read first")
             let plan = try await Core.shared.call("ReviewPlan", JSON(root))
             model.scanned.insert(root)
-            if plan["items"].array.contains(where: { ["new", "updated"].contains($0["status"].string) }) {
+            if plan["items"].array.contains(where: { ["new", "updated"].contains($0["status"].string) }) || !plan["retire"].array.isEmpty {
                 let w = try await Core.shared.call("WritePlan", plan["id"])
                 if !w["written"].array.isEmpty { sent.append(Fmt.plural(w["written"].array.count, "playlist")) }
+                if !w["removed"].array.isEmpty { sent.append("removed \(Fmt.plural(w["removed"].array.count, "old playlist file"))") }
             }
             done = sent.isEmpty ? "The player already had everything."
                 : "Sent " + sent.joined(separator: " and ") + "." + (cleaned > 0 ? " \(Fmt.plural(cleaned, "Navidrome download")) removed from this Mac." : "") + " Eject the player so it can rebuild its list of music."
