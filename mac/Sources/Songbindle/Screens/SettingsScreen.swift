@@ -416,10 +416,15 @@ private struct ThemeCard: View {
     var body: some View {
         Button(action: pick) {
             VStack(alignment: .leading, spacing: 6) {
-                swatches(previewPalette)
+                HStack(alignment: .bottom) {
+                    swatches(previewPalette)
+                    Spacer(minLength: 4)
+                    Text("Aa").font(.title2.weight(.semibold))
+                }
                 Text(theme.name).font(.callout.weight(.semibold))
-                Text(theme.blurb).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                Text(theme.blurb + " Type: " + theme.fontName + ".").font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
+            .fontDesign(theme.fontDesign).fontWidth(theme.fontWidth).fontWeight(theme.fontWeight)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(10)
             .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10))

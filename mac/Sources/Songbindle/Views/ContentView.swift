@@ -49,6 +49,7 @@ struct ContentView: View {
         .onChange(of: model.screen) { _, _ in model.inspect = nil; model.showSend = false }
         .overlay(alignment: .bottom) { ToastView() }
         .tint(Color.brandDeep)
+        .themedFont()
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if model.ready { Task { await model.refreshStorages() } }
         }

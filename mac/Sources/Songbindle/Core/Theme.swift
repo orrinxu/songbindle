@@ -28,6 +28,37 @@ enum Theme: String, CaseIterable, Identifiable {
         }
     }
 
+    /// The type: the Mac's own font families, so every text style follows.
+    var fontDesign: Font.Design {
+        switch self {
+        case .songbindle, .native, .streaming: .default
+        case .graphite: .monospaced   // SF Mono: a hardware readout
+        case .shop: .serif            // New York: printed sleeve notes
+        case .cover: .rounded         // SF Rounded: soft, like the covers
+        }
+    }
+    var fontWidth: Font.Width? {
+        switch self {
+        case .streaming: .condensed   // tight and bold, like a streaming app
+        default: nil
+        }
+    }
+    var fontWeight: Font.Weight? {
+        switch self {
+        case .streaming: .medium
+        default: nil
+        }
+    }
+    var fontName: String {
+        switch self {
+        case .songbindle, .native: "SF Pro"
+        case .graphite: "SF Mono"
+        case .shop: "New York"
+        case .cover: "SF Rounded"
+        case .streaming: "SF Pro Condensed, medium"
+        }
+    }
+
     /// A light and a dark colour that follow the window's appearance.
     fileprivate static func pair(_ light: UInt32, _ dark: UInt32) -> Color {
         Color(nsColor: NSColor(name: nil) { a in
@@ -140,6 +171,15 @@ struct ThemedBackground: ViewModifier {
     }
 }
 
+/// The theme's type, for the whole window.
+struct ThemedFont: ViewModifier {
+    func body(content: Content) -> some View {
+        let t = ThemeStore.shared.theme
+        content.fontDesign(t.fontDesign).fontWidth(t.fontWidth).fontWeight(t.fontWeight)
+    }
+}
+
 extension View {
+    func themedFont() -> some View { modifier(ThemedFont()) }
     func themed(_ kind: KeyPath<Palette, Color?> = \.background) -> some View { modifier(ThemedBackground(kind: kind)) }
 }
