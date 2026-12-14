@@ -41,6 +41,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
     func applicationDidFinishLaunching(_ notification: Notification) {
+        MainActor.assumeIsolated { ThemeStore.shared.applyAppearance() }
         // Started from the command line (swift run) the process is not a bundle: make it a regular app.
         NSApp.setActivationPolicy(.regular)
         NSApp.activate(ignoringOtherApps: true)

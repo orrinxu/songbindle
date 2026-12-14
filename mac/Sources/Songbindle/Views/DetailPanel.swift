@@ -28,6 +28,7 @@ struct DetailPanel: View {
             }
         }
         .frame(maxHeight: .infinity, alignment: .top)
+        .themed(\.panel)
     }
 
     private var gone: some View {
@@ -46,7 +47,7 @@ private struct AlbumDetail: View {
         let formats = Array(Set(album.tracks.map { $0.format.uppercased() }.filter { !$0.isEmpty })).sorted().joined(separator: ", ")
         let bytes = album.tracks.reduce(Int64(0)) { $0 + $1.size }
         VStack(alignment: .leading, spacing: 10) {
-            CoverView(key: "pc|" + album.tracks[0].rel) { try await Core.shared.call("PcCover", JSON(album.tracks[0].rel)) }
+            CoverView(key: "pc|" + album.tracks[0].rel, load: { try await Core.shared.call("PcCover", JSON(album.tracks[0].rel)) }, tints: true)
                 .aspectRatio(1, contentMode: .fit)
                 .frame(maxWidth: .infinity)
                 .clipShape(RoundedRectangle(cornerRadius: 8))

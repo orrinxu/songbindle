@@ -1,11 +1,13 @@
 import AppKit
 import SwiftUI
 
-/// Brand colours from the old window and icon.
+/// The theme's colours (Settings → Appearance). Read in a view's body, they
+/// redraw it when the theme changes.
 extension Color {
-    static let brand = Color(red: 0x4f / 255, green: 0xc7 / 255, blue: 0x9a / 255)
-    static let brandDeep = Color(red: 0x14 / 255, green: 0x63 / 255, blue: 0x50 / 255)
-    static let warn = Color(red: 0xc8 / 255, green: 0x45 / 255, blue: 0x2a / 255)
+    @MainActor static var brand: Color { ThemeStore.shared.palette.soft }
+    @MainActor static var brandDeep: Color { ThemeStore.shared.palette.accent }
+    @MainActor static var warn: Color { ThemeStore.shared.palette.warn }
+    @MainActor static var onPlayer: Color { ThemeStore.shared.palette.onPlayer }
 }
 
 /// A red line with an engine error, or nothing.
@@ -118,11 +120,18 @@ struct CoverPlaceholder: View {
 struct CoverView: View {
     let key: String
     let load: () async throws -> JSON
+    /// Tells the Cover-tinted theme this cover's colour.
+    var tints = false
     @ViewState private var source = ""
     private static var cache: [String: String] = [:]
 
     var body: some View {
         RemoteImage(source: source)
+            .onChange(of: source, initial: true) { _, s in
+                guard tints else { return }
+                ThemeStore.shared.coverTint = RemoteImage.decode(s).flatMap(ThemeStore.tint(of:))
+            }
+            .onDisappear { if tints { ThemeStore.shared.coverTint = nil } }
             .task(id: key) {
                 if let hit = Self.cache[key] { source = hit; return }
                 source = ""

@@ -17,6 +17,7 @@ struct ContentView: View {
                 }
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 220, max: 280)
+            .themed(\.sidebar)
             .safeAreaInset(edge: .bottom) {
                 Text("Songbindle \(model.info["version"].string)")
                     .font(.caption).foregroundStyle(.tertiary).padding(8)
@@ -34,6 +35,7 @@ struct ContentView: View {
             // minHeight 0: a screen taller than the window scrolls or is cut,
             // it never stretches the window's layout.
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+            .themed()
             .clipped()
             .safeAreaInset(edge: .bottom, spacing: 0) { PreviewBar() }
             .inspector(isPresented: Binding(get: { model.inspect != nil }, set: { if !$0 { model.inspect = nil } })) {
@@ -46,6 +48,7 @@ struct ContentView: View {
         }
         .onChange(of: model.screen) { _, _ in model.inspect = nil; model.showSend = false }
         .overlay(alignment: .bottom) { ToastView() }
+        .tint(Color.brandDeep)
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if model.ready { Task { await model.refreshStorages() } }
         }

@@ -21,6 +21,7 @@ struct SettingsScreen: View {
 
     var body: some View {
         Form {
+            AppearanceSection()
             LibraryFoldersSection()
             NavidromeSection()
             WhenYouSendSection()
@@ -383,6 +384,69 @@ private struct PlayerExtrasSection: View {
             }
             .padding(20)
             .frame(width: 780, height: 640)
+        }
+    }
+}
+
+/// Theme and light / dark.
+private struct AppearanceSection: View {
+    @Bindable private var store = ThemeStore.shared
+    var body: some View {
+        Section {
+            Picker("Appearance", selection: $store.appearance) {
+                ForEach(ThemeStore.Appearance.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 10)], spacing: 10) {
+                ForEach(Theme.allCases) { t in ThemeCard(theme: t, on: store.theme == t) { store.theme = t } }
+            }
+            .padding(.vertical, 4)
+        } header: {
+            Text("Appearance")
+        } footer: {
+            Note("System follows your Mac’s light or dark setting.")
+        }
+    }
+}
+
+private struct ThemeCard: View {
+    let theme: Theme
+    let on: Bool
+    let pick: () -> Void
+    var body: some View {
+        Button(action: pick) {
+            VStack(alignment: .leading, spacing: 6) {
+                swatches(previewPalette)
+                Text(theme.name).font(.callout.weight(.semibold))
+                Text(theme.blurb).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(10)
+            .background(.background.secondary, in: RoundedRectangle(cornerRadius: 10))
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Color.brandDeep : Color.secondary.opacity(0.25), lineWidth: on ? 2.5 : 1))
+            .contentShape(RoundedRectangle(cornerRadius: 10))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? .isSelected : [])
+    }
+
+    private var previewPalette: [Color] {
+        switch theme {
+        case .songbindle: [.hex(0xFFFFFF), .hex(0x146350), .hex(0x4FC79A), .hex(0xC8452A)]
+        case .graphite: [.hex(0x1B1C1F), .hex(0x2C2D32), .hex(0xFF6B1A), .hex(0x5DB07F)]
+        case .native: [.hex(0xFFFFFF), .hex(0xECECED), .accentColor, .hex(0x30A14E)]
+        case .shop: [.hex(0xFBFAF7), .hex(0x111111), .hex(0xE23D28), .hex(0x2F7D52)]
+        case .cover: [.hex(0xF5F4F2), .hex(0x2F4A5C), .hex(0xB9770E), .hex(0x6C3483)]
+        case .streaming: [.hex(0x121212), .hex(0x000000), .hex(0x1ED760), .hex(0x6EA8FF)]
+        }
+    }
+
+    private func swatches(_ cs: [Color]) -> some View {
+        HStack(spacing: 4) {
+            ForEach(Array(cs.enumerated()), id: \.offset) { _, c in
+                RoundedRectangle(cornerRadius: 5).fill(c).frame(width: 26, height: 20)
+                    .overlay(RoundedRectangle(cornerRadius: 5).stroke(Color.primary.opacity(0.12)))
+            }
         }
     }
 }

@@ -275,7 +275,7 @@ private struct AlbumCard: View {
                     PcCover(rel: album.tracks[0].rel)
                         .frame(width: 160, height: 160).clipped()
                         .clipShape(RoundedRectangle(cornerRadius: 8))
-                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(open ? Color.accentColor : c.send > 0 ? Color.brand : .clear, lineWidth: 3))
+                        .overlay(RoundedRectangle(cornerRadius: 8).stroke(open ? Color.primary.opacity(0.7) : c.send > 0 ? Color.brand : .clear, lineWidth: 3))
                 }.buttonStyle(.plain)
                 TickButton(rows: album.tracks, name: album.name).padding(6)
             }

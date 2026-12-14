@@ -260,11 +260,11 @@ private struct AlbumTile: View {
                 RemoteImage(source: cover)
                     .frame(width: 150, height: 150).clipped()
                     .clipShape(RoundedRectangle(cornerRadius: 8))
-                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(open ? Color.accentColor : ticked ? Color.brand : .clear, lineWidth: 3))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(open ? Color.primary.opacity(0.7) : ticked ? Color.brand : .clear, lineWidth: 3))
                 if downloaded {
                     Image(systemName: sent ? "ipod" : "arrow.down.circle.fill")
                         .font(.title3).symbolRenderingMode(.palette)
-                        .foregroundStyle(.white, Color.black.opacity(0.55))
+                        .foregroundStyle(.white, sent ? Color.onPlayer : Color.black.opacity(0.55))
                         .padding(6)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
                         .help(sent ? "Already on the player" : "Already downloaded")
