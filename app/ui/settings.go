@@ -38,12 +38,22 @@ type SettingsView struct {
 	SyncArt    bool `json:"syncArt"`
 	// EmbedArt puts the album cover inside the copies Sync music makes.
 	EmbedArt bool `json:"embedArt"`
+	// Navidrome: the address and user name, and whether a password is saved
+	// (the password itself is never sent to the page).
+	NavidromeURL       string `json:"navidromeUrl"`
+	NavidromeRemoteURL string `json:"navidromeRemoteUrl"`
+	NavidromeVia       string `json:"navidromeVia"` // "home", "away" or "" (not tried yet)
+	NavidromeUser      string `json:"navidromeUser"`
+	NavidromeConnected bool   `json:"navidromeConnected"`
+	NavidromeDir       string `json:"navidromeDir"`
+	NavidromeCleanup   bool   `json:"navidromeCleanup"`
 }
 
 func settingsView(a *App, st config.Settings) SettingsView {
 	v := SettingsView{DeviceColor: st.DeviceColor, DeviceModel: st.DeviceModel, Colours: config.Colours, LastFMKeySet: st.LastFMKey != "", LibraryFolders: libFolders(st), OnlineLookups: st.OnlineLookups, Onboarded: st.Onboarded, SyncRemove: st.SyncRemove, SyncArt: st.SyncArt, EmbedArt: st.EmbedArt,
 		LastFMSecretSet: st.LastFMSecret != "", LastFMConnected: st.LastFMSession != "", LastFMUser: st.LastFMUser,
-		SpotifyIDSet: st.SpotifyClientID != "", SpotifyConnected: st.SpotifyRefresh != "", SpotifyRedirect: spotify.RedirectURI}
+		SpotifyIDSet: st.SpotifyClientID != "", SpotifyConnected: st.SpotifyRefresh != "", SpotifyRedirect: spotify.RedirectURI,
+		NavidromeURL: st.NavidromeURL, NavidromeRemoteURL: st.NavidromeRemoteURL, NavidromeUser: st.NavidromeUser, NavidromeConnected: (st.NavidromeURL != "" || st.NavidromeRemoteURL != "") && st.NavidromePassword != "", NavidromeDir: st.NavidromeDir, NavidromeVia: a.ndVia(), NavidromeCleanup: st.NavidromeCleanup}
 	if n := len(st.LastFMKey); n > 4 {
 		v.LastFMKeyTail = st.LastFMKey[n-4:]
 	}
@@ -70,12 +80,13 @@ type SettingsIn struct {
 	ClearLastFMKey    bool    `json:"clearLastfmKey"`
 	LastFMSecret      *string `json:"lastfmSecret"` // nil keeps the saved secret
 	ClearLastFMSecret bool    `json:"clearLastfmSecret"`
-	SpotifyClientID   *string `json:"spotifyClientId"` // nil keeps the saved ID, "" removes it
-	OnlineLookups     *bool   `json:"onlineLookups"`   // nil keeps the saved choice
-	Onboarded         *bool   `json:"onboarded"`       // nil keeps the saved choice
-	SyncRemove        *bool   `json:"syncRemove"`      // nil keeps the saved choice
-	SyncArt           *bool   `json:"syncArt"`         // nil keeps the saved choice
-	EmbedArt          *bool   `json:"embedArt"`        // nil keeps the saved choice
+	SpotifyClientID   *string `json:"spotifyClientId"`  // nil keeps the saved ID, "" removes it
+	OnlineLookups     *bool   `json:"onlineLookups"`    // nil keeps the saved choice
+	Onboarded         *bool   `json:"onboarded"`        // nil keeps the saved choice
+	SyncRemove        *bool   `json:"syncRemove"`       // nil keeps the saved choice
+	SyncArt           *bool   `json:"syncArt"`          // nil keeps the saved choice
+	EmbedArt          *bool   `json:"embedArt"`         // nil keeps the saved choice
+	NavidromeCleanup  *bool   `json:"navidromeCleanup"` // nil keeps the saved choice
 }
 
 // SaveSettings validates and saves the preferences.
@@ -123,6 +134,9 @@ func (a *App) SaveSettings(in SettingsIn) (SettingsView, error) {
 	}
 	if in.EmbedArt != nil {
 		st.EmbedArt = *in.EmbedArt
+	}
+	if in.NavidromeCleanup != nil {
+		st.NavidromeCleanup = *in.NavidromeCleanup
 	}
 	if err := a.cfg.SaveSettings(st); err != nil {
 		return SettingsView{}, err

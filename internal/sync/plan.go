@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -67,6 +68,11 @@ type Options struct {
 	// on top of this. The window fills both fields from the saved selection.
 	Selective bool     `json:"-"`
 	Include   []string `json:"-"`
+	// Keep holds library-relative paths of tracks that left the PC on purpose
+	// (Navidrome downloads removed from the computer once they were on the
+	// player): the copies on the player are never removal candidates, and nor
+	// is the art in their folders.
+	Keep []string `json:"-"`
 }
 
 // Item is one file in a plan.
@@ -124,6 +130,7 @@ type Plan struct {
 	RemoveFolders int `json:"removeFolders"`
 	Removable     int `json:"removable"` // files that could be removed: copied by Songbindle, gone from the PC
 	Orphaned      int `json:"orphaned"`  // copied by Songbindle from a folder that is no longer a library: never removed
+	Kept          int `json:"kept"`      // gone from the PC on purpose (Options.Keep): never removed
 	Excluded      int `json:"excluded"`  // new or changed files the person deselected
 	// With Options.Selective: PC tracks that are ticked, and PC tracks that are not.
 	Selected   int `json:"selected"`
@@ -344,9 +351,19 @@ func Build(sc *Scan, root string, o Options, env Env) (*Plan, error) {
 	for _, l := range sc.Libs {
 		libSet[lk(filepath.Clean(l))] = true
 	}
+	keep, keepDirs := map[string]bool{}, map[string]bool{}
+	for _, k := range o.Keep {
+		dest := lk(music + "/" + k)
+		keep[dest] = true
+		keepDirs[path.Dir(dest)] = true
+	}
 	var removals []Item
 	for _, e := range d.MusicEntries() {
 		if desired[lk(e.Path)] || drive.InLearning(e.Path) { // Language Study copies are not part of the MUSIC mirror
+			continue
+		}
+		if keep[lk(e.Path)] || (Kind(e.Kind) == Art && keepDirs[path.Dir(lk(e.Path))]) {
+			p.Kept++
 			continue
 		}
 		if e.From == "" || !libSet[lk(filepath.Clean(e.From))] || !strings.HasPrefix(lk(e.Path), lk(music)+"/") {

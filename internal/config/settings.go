@@ -51,6 +51,22 @@ type Settings struct {
 	// cover INSIDE the copy on the player (the A55 shows only embedded art; a
 	// user report, not Sony's word). On by default; the PC original is never touched.
 	EmbedArt bool `json:"embedArt"`
+
+	// Navidrome: the person's own music server. The password is private: never
+	// sent to the page; each request to the server sends a salted token instead.
+	// NavidromeDir is the folder on this computer that downloads go into; it is
+	// also one of the LibraryFolders, so Sync copies it to the player.
+	// NavidromeURL is the address at home (the local network); NavidromeRemoteURL
+	// the one used away from home (for example the server's Tailscale address).
+	// Either may be empty. Songbindle tries the home address first.
+	NavidromeURL       string `json:"navidromeUrl,omitempty"`
+	NavidromeRemoteURL string `json:"navidromeRemoteUrl,omitempty"`
+	NavidromeUser      string `json:"navidromeUser,omitempty"`
+	NavidromePassword  string `json:"navidromePassword,omitempty"`
+	NavidromeDir       string `json:"navidromeDir,omitempty"`
+	// NavidromeCleanup removes a downloaded song from the computer once a Send
+	// has put it on the player (and Songbindle's record on the player confirms it).
+	NavidromeCleanup bool `json:"navidromeCleanup,omitempty"`
 }
 
 // Colours the device drawing offers (Sony's names are not used).
@@ -100,6 +116,10 @@ func (st *Settings) Validate() error {
 	if st.SpotifyClientID == "" {
 		st.SpotifyRefresh = "" // a sign-in belongs to the app it was made with
 	}
+	st.NavidromeURL = strings.TrimSpace(st.NavidromeURL)
+	st.NavidromeRemoteURL = strings.TrimSpace(st.NavidromeRemoteURL)
+	st.NavidromeUser = strings.TrimSpace(st.NavidromeUser)
+	st.NavidromeDir = strings.TrimSpace(st.NavidromeDir)
 	return nil
 }
 

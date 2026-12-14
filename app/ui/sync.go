@@ -52,6 +52,10 @@ type SyncStatus struct {
 	// Covers fetched after the copy are then embedded in the copies that lack art.
 	LateEmbedded   int                   `json:"lateEmbedded"`
 	LateEmbedNotes []musicsync.EmbedNote `json:"lateEmbedNotes,omitempty"`
+	// NavidromeCleaned: Navidrome downloads removed from this computer after
+	// the copy, because they are on the player now (Settings).
+	NavidromeCleaned int    `json:"navidromeCleaned"`
+	NavidromeError   string `json:"navidromeError,omitempty"`
 }
 
 func (a *App) emit(event string, data ...any) {
@@ -171,6 +175,7 @@ func (a *App) SyncPlan(root string, in SyncIn) (*SyncPlanView, error) {
 		return nil, err
 	}
 	in.Options.Selective, in.Options.Include = true, sel
+	in.Options.Keep = a.navidromeKept(sc)
 
 	p, err := musicsync.Build(sc, root, in.Options, musicsync.DefaultEnv())
 	if err != nil {
@@ -257,6 +262,9 @@ func (a *App) SyncStartWith(id string, ex ExtrasRun) error {
 					final.Error = "lyrics and art: " + xr.Error
 				}
 			}
+		}
+		if err == nil && !res.Cancelled && !res.NoSpace {
+			final.NavidromeCleaned, final.NavidromeError = a.navidromeCleanup(p)
 		}
 		set(final)
 		// The tracks on the player changed: read them again, and drop plans made before.

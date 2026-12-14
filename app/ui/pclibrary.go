@@ -112,6 +112,7 @@ func (a *App) pcTags(sc *musicsync.Scan) ([]pcRow, int) {
 			files = append(files, s)
 		}
 	}
+	tags := a.tagCache()
 	rows := make([]pcRow, len(files))
 	bad := make([]bool, len(files))
 	var wg sync.WaitGroup
@@ -122,7 +123,7 @@ func (a *App) pcTags(sc *musicsync.Scan) ([]pcRow, int) {
 			defer wg.Done()
 			for i := range next {
 				s := files[i]
-				t, err := library.ReadFile(s.Abs)
+				t, err := tags.Read(s.Abs, s.Size, s.ModTime)
 				bad[i] = err != nil
 				rows[i] = pcRow{Rel: s.Rel, Lib: s.Lib, Title: t.Title, Artist: t.Artist, Album: t.Album, AlbumArtist: t.AlbumArtist,
 					Genre: t.Genre, Year: t.Year, TrackNo: t.TrackNo, DiscNo: t.DiscNo, Format: strings.TrimPrefix(strings.ToLower(filepath.Ext(s.Rel)), "."), Size: s.Size}
@@ -140,6 +141,7 @@ func (a *App) pcTags(sc *musicsync.Scan) ([]pcRow, int) {
 			prob++
 		}
 	}
+	tags.Save(sc.Libs...)
 	a.sy.mu.Lock()
 	a.sy.pcFor, a.sy.pcRows, a.sy.pcProb = sc, rows, prob
 	a.sy.mu.Unlock()

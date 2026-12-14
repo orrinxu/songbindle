@@ -37,7 +37,7 @@ type Playlist struct {
 	ID      string  `json:"id"`
 	Name    string  `json:"name"`
 	Storage string  `json:"storage"`          // see StorageKey: internal memory and microSD never mix
-	Origin  string  `json:"origin,omitempty"` // "", "import" or "taste"
+	Origin  string  `json:"origin,omitempty"` // "", "import", "taste" or "navidrome"
 	Off     bool    `json:"off,omitempty"`    // unticked: not written, a copy already on the player stays
 	Entries []Entry `json:"entries"`
 }

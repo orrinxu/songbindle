@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/dhowden/tag"
@@ -47,8 +48,17 @@ var skipDirs = map[string]bool{
 // Scan walks root and returns every audio file it finds, sorted by path.
 // Files whose tags cannot be read are still returned, titled from the file
 // name; the problems are returned alongside, keyed by path.
-func Scan(root string) ([]Track, map[string]error, error) {
-	var tracks []Track
+func Scan(root string) ([]Track, map[string]error, error) { return ScanWith(root, nil) }
+
+// ScanWith is Scan with a tag cache: only new or changed files are opened.
+// Tags are read a few files at a time.
+func ScanWith(root string, cache *TagCache) ([]Track, map[string]error, error) {
+	type found struct {
+		abs, rel, ext string
+		size          int64
+		mod           time.Time
+	}
+	var files []found
 	problems := map[string]error{}
 
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
@@ -80,15 +90,41 @@ func Scan(root string) ([]Track, map[string]error, error) {
 			problems[p] = err
 			return nil
 		}
-		t, terr := readTrack(p)
-		t.Path = filepath.ToSlash(rel)
-		t.Format = strings.TrimPrefix(ext, ".")
-		if terr != nil {
-			problems[t.Path] = terr
+		f := found{abs: p, rel: filepath.ToSlash(rel), ext: ext}
+		if fi, err := d.Info(); err == nil {
+			f.size, f.mod = fi.Size(), fi.ModTime()
 		}
-		tracks = append(tracks, t)
+		files = append(files, f)
 		return nil
 	})
+
+	tracks := make([]Track, len(files))
+	errs := make([]error, len(files))
+	var wg sync.WaitGroup
+	next := make(chan int)
+	for w := 0; w < 4; w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range next {
+				f := files[i]
+				t, terr := cache.Read(f.abs, f.size, f.mod)
+				t.Path = f.rel
+				t.Format = strings.TrimPrefix(f.ext, ".")
+				tracks[i], errs[i] = t, terr
+			}
+		}()
+	}
+	for i := range files {
+		next <- i
+	}
+	close(next)
+	wg.Wait()
+	for i, e := range errs {
+		if e != nil {
+			problems[tracks[i].Path] = e
+		}
+	}
 	sort.Slice(tracks, func(i, j int) bool { return tracks[i].Path < tracks[j].Path })
 	return tracks, problems, err
 }

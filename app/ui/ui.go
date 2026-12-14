@@ -45,6 +45,10 @@ type App struct {
 	PickLibraryDir func() (string, error)
 
 	sy syncState
+	nd ndState // the Navidrome download (one at a time)
+
+	tagsOnce sync.Once
+	tags     *library.TagCache // remembered tags, so a library read again only opens new files
 
 	// Hardware reads USB and WPD facts for the firmware tag and battery; New sets the
 	// system one (nil off Windows), tests set a fake.
@@ -160,10 +164,12 @@ func (a *App) scan(root string, refresh bool) (*scanned, error) {
 	if c := a.libs[root]; c != nil && !refresh {
 		return c, nil
 	}
-	tracks, problems, err := library.Scan(root)
+	tags := a.tagCache()
+	tracks, problems, err := library.ScanWith(root, tags)
 	if err != nil {
 		return nil, err
 	}
+	tags.Save(root)
 	c := &scanned{tracks: tracks, problems: len(problems)}
 	a.libs[root] = c
 	return c, nil
@@ -375,4 +381,14 @@ func (a *App) ProbeRemove(root string) ([]string, error) {
 		removed = append(removed, rel)
 	}
 	return removed, nil
+}
+
+// tagCache is the saved tag index, opened once.
+func (a *App) tagCache() *library.TagCache {
+	a.tagsOnce.Do(func() {
+		if a.cfg.Dir != "" {
+			a.tags = library.OpenTagCache(filepath.Join(a.cfg.Dir, "tags-cache.json"))
+		}
+	})
+	return a.tags
 }
