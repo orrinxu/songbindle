@@ -44,8 +44,10 @@ final class AppModel {
     var storages: [JSON] = []
     /// The chosen storage's root. Remembered between launches.
     var root: String = UserDefaults.standard.string(forKey: "root") ?? "" {
-        didSet { UserDefaults.standard.set(root, forKey: "root") }
+        didSet { if rememberRoot && !root.isEmpty { UserDefaults.standard.set(root, forKey: "root") } }
     }
+    /// Off while the app picks a storage by itself, so your own choice is kept.
+    @ObservationIgnored private var rememberRoot = true
     var settings: JSON = .null
     var info: JSON = .null
     var ready = false
@@ -109,7 +111,16 @@ final class AppModel {
         do {
             let list = try await Core.shared.call("Storages")
             storages = list.array
-            if current == nil { root = storages.first?["root"].string ?? "" }
+            if current == nil {
+                // Back to the storage you chose last, else the microSD card, else the first one.
+                let wanted = UserDefaults.standard.string(forKey: "root") ?? ""
+                let pick = storages.first { $0["root"].string == wanted }
+                    ?? storages.first { $0["kind"].string == "microsd" }
+                    ?? storages.first
+                rememberRoot = pick?["root"].string == wanted
+                root = pick?["root"].string ?? ""
+                rememberRoot = true
+            }
         } catch {
             show(error)
         }

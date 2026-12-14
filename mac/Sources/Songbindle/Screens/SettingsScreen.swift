@@ -105,7 +105,7 @@ private struct LibraryFoldersSection: View {
         run(model) {
             try await work()
             await model.reloadSettings()
-            model.changed()
+            model.library.drop(); model.changed()
         }
     }
 }
@@ -242,7 +242,7 @@ private struct LastFMSection: View {
         } header: {
             Text("Last.fm")
         } footer: {
-            Note("Playlists from a song list use this (only with the Last.fm engine), and so does sending plays. Make a key at last.fm/api and paste it here; Songbindle ships none. Taste playlists use Last.fm’s similar-artists data, which Last.fm’s API terms reserve for Pro subscribers. Only artist names are ever sent to Last.fm.")
+            Note("Playlists from a song list use this (only with the Last.fm engine), and so does sending plays. Make a key at last.fm/api and paste it here; Songbindle ships none. Taste playlists use Last.fm’s similar-artists data, which Last.fm’s API terms reserve for Pro subscribers. For song-list playlists only artist names are sent; sending plays (below) also sends each song’s title, album, track number, length and when you played it.")
         }
     }
 }
@@ -334,9 +334,10 @@ private struct SpotifySection: View {
                     Task {
                         defer { connecting = false }
                         do {
+                            let before = model.settings["spotifyConnected"].bool
                             let r = try await Core.shared.call("SpotifyConnect")
                             model.settings = r
-                            model.show(r["spotifyConnected"].bool ? "Connected to Spotify." : "The sign-in was cancelled.")
+                            model.show(!r["spotifyConnected"].bool ? "The sign-in was cancelled." : before ? "Spotify sign-in finished (or was cancelled); you are connected." : "Connected to Spotify.")
                         } catch { model.show(error) }
                     }
                 }.disabled(!s["spotifyIdSet"].bool || connecting)

@@ -21,7 +21,7 @@ struct ScrobbleLogCard: View {
                     Text(l["root"].string).font(.caption).foregroundStyle(.secondary)
                     Spacer()
                     Button(busy ? "Sending…" : "Send \(Fmt.plural(l["plays"].int, "play")) to Last.fm") { send() }
-                        .disabled(busy || l["plays"].int == 0 || !l["error"].isNull || !l["connected"].bool || !result.isNull)
+                        .disabled(busy || l["plays"].int == 0 || !l["error"].isNull || !l["connected"].bool || (!result.isNull && result["error"].isNull))
                 }
                 Text("\(Fmt.plural(l["plays"].int, "listened play"))" + (l["skipped"].int > 0 ? " · \(Fmt.count(l["skipped"].int)) skipped (not sent)" : "") + (l["bad"].int > 0 ? " · \(Fmt.count(l["bad"].int)) unreadable" : ""))
                     .font(.callout.monospaced())

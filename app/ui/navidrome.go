@@ -151,7 +151,13 @@ func (a *App) NavidromeConnect(home, away, user, password, dir string) (Settings
 	}
 	if password == "" {
 		st, _ := a.cfg.LoadSettings()
-		if st.NavidromeUser == user && (st.NavidromeURL == homeURL || st.NavidromeRemoteURL == awayURL) {
+		// The saved password is only reused for the same account on an address
+		// it was saved for, never sent to a server it was not typed for.
+		sameHome := homeURL != "" && st.NavidromeURL == homeURL
+		sameAway := awayURL != "" && st.NavidromeRemoteURL == awayURL
+		newAddr := (homeURL != "" && homeURL != st.NavidromeURL && homeURL != st.NavidromeRemoteURL) ||
+			(awayURL != "" && awayURL != st.NavidromeRemoteURL && awayURL != st.NavidromeURL)
+		if st.NavidromeUser == user && (sameHome || sameAway) && !newAddr {
 			password = st.NavidromePassword
 		}
 	}

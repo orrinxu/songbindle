@@ -67,6 +67,13 @@ final class Library {
     /// Showing the list from last time while the real one is read.
     private(set) var refreshing = false
     private var edits = 0
+    /// Set by drop(): the next load reads the folders again, while the list stays on screen.
+    private var needsReload = false
+    /// The storage the tracks in memory belong to.
+    private var heldRoot: String?
+    /// Ticks changed while the list was being read, applied on top of the saved selection afterwards.
+    private var pendingOn: Set<String> = []
+    private var pendingOff: Set<String> = []
     var error: String?
     private(set) var seeded = false
     private(set) var noSelection = false
@@ -95,44 +102,55 @@ final class Library {
     /// Reads the library for the storage at root ("" with no player). Later
     /// calls for the same storage reuse it unless rescan is set.
     func load(root: String, rescan: Bool = false) async {
-        if !rescan, key == root { return }
-        if let loadTask, !rescan { await loadTask.value; if key == root { return } }
+        if !rescan, key == root, !needsReload { return }
+        if let loadTask, !rescan { await loadTask.value; if key == root && !needsReload { return } }
+        // Ticks waiting to be saved are saved before anything replaces them.
+        _ = await flush()
         // The list from last time, shown at once while the real one is read.
-        if !rescan, key != root, let snap = await Self.readSnapshot(root), key != root {
-            try? apply(snap, keepTicks: false)
+        // Its ticks are only for show: the saved selection read below decides.
+        if heldRoot != root, let snap = await Self.readSnapshot(root), heldRoot != root {
+            try? apply(snap)
             key = root
-            refreshing = true
+            heldRoot = root
         }
+        refreshing = key == root
+        pendingOn = []
+        pendingOff = []
         let job = Task { @MainActor in
             loading = true
             defer { loading = false; refreshing = false }
-            _ = await flush()
-            let before = edits
             do {
                 let d = try await Core.shared.call("PcLibrary", JSON(root), JSON(rescan))
-                try apply(d, keepTicks: edits != before)
+                try apply(d)
                 key = root
+                heldRoot = root
+                needsReload = false
                 error = nil
                 Self.writeSnapshot(root, d)
+                if !pendingOn.isEmpty || !pendingOff.isEmpty {
+                    let have = Set(tracks.map(\.key))
+                    selected.formUnion(pendingOn.intersection(have))
+                    selected.subtract(pendingOff)
+                    pendingOn = []
+                    pendingOff = []
+                    loading = false
+                    changed()
+                }
             } catch {
                 self.error = error.localizedDescription
                 key = nil
+                heldRoot = nil
             }
         }
         loadTask = job
         await job.value
     }
 
-    /// Shows a PcLibrary answer. keepTicks keeps the ticks made while it was being read.
-    private func apply(_ d: JSON, keepTicks: Bool) throws {
+    /// Shows a PcLibrary answer, with the selection it carries.
+    private func apply(_ d: JSON) throws {
         let rows: [PcTrack] = try d["tracks"].decode()
         tracks = rows
-        if keepTicks {
-            let have = Set(rows.map(\.key))
-            selected = selected.filter { have.contains($0) }
-        } else {
-            selected = Set(rows.filter(\.selected).map(\.key))
-        }
+        selected = Set(rows.filter(\.selected).map(\.key))
         stale = d["stale"].strings
         seeded = d["seeded"].bool
         noSelection = d["noSelection"].bool
@@ -166,10 +184,15 @@ final class Library {
     }
 
     /// Forget the library so the next load reads it again (after a send, a delete, a folder change).
-    func drop() { key = nil }
+    func drop() { needsReload = true }
 
     func set(_ rows: [PcTrack], on: Bool) {
-        for r in rows { if on { selected.insert(r.key) } else { selected.remove(r.key) } }
+        for r in rows {
+            if on { selected.insert(r.key) } else { selected.remove(r.key) }
+            if loading {
+                if on { pendingOn.insert(r.key); pendingOff.remove(r.key) } else { pendingOff.insert(r.key); pendingOn.remove(r.key) }
+            }
+        }
         changed()
     }
 
@@ -181,6 +204,9 @@ final class Library {
 
     private func changed() {
         edits += 1
+        // While the list is being read the ticks on screen may be last time's:
+        // changes are kept aside and saved once the real selection is in.
+        if loading { saveText = "Saved when your music has been read"; return }
         saveText = "Saving…"
         saveTask?.cancel()
         saveTask = Task { @MainActor in

@@ -125,8 +125,11 @@ struct CoverView: View {
         RemoteImage(source: source)
             .task(id: key) {
                 if let hit = Self.cache[key] { source = hit; return }
+                source = ""
                 if let s = try? await load().string, !s.isEmpty {
+                    if Self.cache.count > 600 { Self.cache.removeAll() }
                     Self.cache[key] = s
+                    if Task.isCancelled { return }
                     source = s
                 }
             }

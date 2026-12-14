@@ -247,7 +247,7 @@ struct SongListPanel: View {
             do {
                 let r = try await Core.shared.call("TasteSpotify", JSON(id))
                 await addParsed(["seed": r["seed"]])
-                notes.append(r["message"].stringOrNil ?? "Read “\(r["seed"]["name"].string)”: \(Fmt.plural(r["seed"]["tracks"].array.count, "song")).")
+                notes.append(!r["message"].string.isEmpty ? r["message"].string : "Read “\(r["seed"]["name"].string)”: \(Fmt.plural(r["seed"]["tracks"].array.count, "song")).")
             } catch {
                 failed.append(error.localizedDescription)
                 left.append("https://open.spotify.com/playlist/" + id)

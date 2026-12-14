@@ -42,6 +42,7 @@ struct BundlePanel: View {
             .frame(maxWidth: .infinity)
             .background(.bar)
         }
+        .task { await resume() }
         .task(id: "\(model.root)|\(model.generation)") {
             if !model.settings["libraryFolders"].array.isEmpty { await model.library.load(root: model.root) }
             if model.pendingFor != model.root { await model.refreshPendingPlaylists() }
@@ -173,7 +174,7 @@ struct BundlePanel: View {
             ErrorText(message: error)
             if s.hasLib && !s.ready { Note(model.library.loading ? "Reading your music…" : "Your music folders could not be read. See the Music screen.") }
             if s.unticked > 0 {
-                Note("\(Fmt.plural(s.unticked, "song")) on the player \(s.unticked == 1 ? "is" : "are") unticked. " + (options.remove ? "You are asked before anything is removed." : "They stay there."))
+                Note("\(Fmt.plural(s.unticked, "song")) on the player \(s.unticked == 1 ? "is" : "are") unticked. " + (options.remove ? "Only those Songbindle copied can be removed, and you are asked first." : "They stay there."))
             }
         }
     }
@@ -240,7 +241,8 @@ struct BundlePanel: View {
                     }
                     cleaned = st["navidromeCleaned"].int
                     if let e = st["navidromeError"].stringOrNil { error = e }
-                    if n > 0 { sent.append(Fmt.plural(n, "song")) }
+                    let copied = r["copied"].int
+                    if copied > 0 { sent.append(Fmt.plural(copied, "new file")) } else if n > 0 { sent.append(Fmt.plural(n, "song")) }
                     if p["changed"].int > 0 { sent.append(Fmt.plural(p["changed"].int, "changed file")) }
                 }
             }
@@ -257,6 +259,23 @@ struct BundlePanel: View {
             self.error = error.localizedDescription
         }
         lib.drop()
+        await model.refreshStorages()
+        model.changed()
+        await model.refreshPendingPlaylists()
+    }
+
+    /// A copy started before the panel was (re)opened: show it, with Stop.
+    private func resume() async {
+        guard running == nil, let s = try? await Core.shared.call("SyncStatus"),
+              ["copy", "remove", "lyrics", "art", "rescan"].contains(s["phase"].string) else { return }
+        running = Run(text: "Copying…", copying: true)
+        let st = await follow()
+        running = nil
+        if st["phase"].string == "done" {
+            let r = st["result"]
+            done = r["cancelled"].bool ? "The copy was stopped." : "The copy finished: \(Fmt.plural(r["copied"].int, "new file")) copied."
+        }
+        model.library.drop()
         await model.refreshStorages()
         model.changed()
         await model.refreshPendingPlaylists()

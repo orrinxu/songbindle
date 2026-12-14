@@ -72,13 +72,17 @@ struct NavidromeScreen: View {
             let r = s[0]["result"]
             if let e = s[0]["error"].stringOrNil {
                 model.show(e)
+            } else if r["cancelled"].bool || r["failed"].int > 0 {
+                var bits = ["\(Fmt.plural(r["downloaded"].int, "song")) downloaded"]
+                if r["failed"].int > 0 { bits.append("\(r["failed"].int) failed" + (r["errors"].strings.first.map { " (" + $0 + ")" } ?? "")) }
+                model.show((r["cancelled"].bool ? "Download stopped: " : "Download finished with problems: ") + bits.joined(separator: ", ") + ". What did download is ticked in Music.")
             } else {
                 var extra: [String] = []
                 if r["present"].int > 0 { extra.append("\(r["present"].int) already on this Mac") }
                 if r["sent"].int > 0 { extra.append("\(r["sent"].int) already on the player") }
                 model.show("Downloaded \(Fmt.plural(r["downloaded"].int, "song"))" + (extra.isEmpty ? "" : " (" + extra.joined(separator: ", ") + ")") + ". They are ticked in Music: press Send to copy them to the player.")
             }
-            model.changed()
+            model.library.drop(); model.changed()
             Task { await load() }
         }))
         Task { status = (try? await Core.shared.call("NavidromeDownloadStatus")) ?? .null }
@@ -99,8 +103,13 @@ struct NavidromeScreen: View {
 
     private func download(albums: [String], playlists: [String]) {
         run(model) {
-            try await Core.shared.call("NavidromeDownloadStart", JSON(albums), JSON(playlists))
             status = ["phase": "download"]
+            do {
+                try await Core.shared.call("NavidromeDownloadStart", JSON(albums), JSON(playlists))
+            } catch {
+                status = (try? await Core.shared.call("NavidromeDownloadStatus")) ?? .null
+                throw error
+            }
             tickedAlbums = []
             tickedPlaylists = []
         }
@@ -158,7 +167,7 @@ struct NavidromeScreen: View {
                         let res = try await Core.shared.call("NavidromePlaylistsToPlayer", JSON(model.root))
                         let lines = res.array.map { "\($0["name"].string): \($0["tracks"].int) on the player" + ($0["missing"].int > 0 ? ", \($0["missing"].int) not sent yet" : "") }
                         model.show(lines.isEmpty ? "No downloaded playlists yet." : lines.joined(separator: " · ") + ". They go to the player with the next Send.")
-                        model.changed()
+                        model.library.drop(); model.changed()
                     }
                 }
                 Button("Download \(tickedPlaylists.isEmpty ? "" : Fmt.plural(tickedPlaylists.count, "playlist"))") {
@@ -258,8 +267,10 @@ private struct NavidromePlays: View {
     @ViewState private var sending = false
     @ViewState private var progress: JSON = .null
     @ViewState private var token: UUID?
+    @ViewState private var sendingRoot = ""
 
     var body: some View {
+        ScrollView {
         VStack(alignment: .leading, spacing: 12) {
             Note("With the scrobbler mod installed, the player writes what you listen to in .scrobbler.log. Songbindle finds each song on your server and records the play at the time you listened. Plays already sent are never sent twice, so you can press Send whenever you connect the player.")
             if logs.isEmpty {
@@ -274,7 +285,7 @@ private struct NavidromePlays: View {
                             ErrorText(message: l["error"].stringOrNil)
                         }
                         Spacer()
-                        if sending, !progress.isNull {
+                        if sending, sendingRoot == l["root"].string, !progress.isNull {
                             ProgressView(value: progress["total"].double > 0 ? progress["done"].double / progress["total"].double : 0).frame(width: 140)
                         }
                         Button("Send to Navidrome") { send(l["root"].string) }
@@ -291,7 +302,8 @@ private struct NavidromePlays: View {
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(6)
                 }
             }
-            Spacer()
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
         }
         .task(id: model.storages) { logs = (try? await Core.shared.call("ScrobbleLogs").array) ?? [] }
         .onAppear { token = Core.shared.on("navidrome:scrobble") { progress = $0[0] } }
@@ -300,6 +312,7 @@ private struct NavidromePlays: View {
 
     private func send(_ root: String) {
         sending = true
+        sendingRoot = root
         progress = .null
         Task {
             defer { sending = false }
@@ -376,7 +389,7 @@ struct NavidromeConnectForm: View {
                 let expanded = (dir as NSString).expandingTildeInPath
                 model.settings = try await Core.shared.call("NavidromeConnect", JSON(url), JSON(remote), JSON(user), JSON(password), JSON(expanded))
                 password = ""
-                model.changed()
+                model.library.drop(); model.changed()
             } catch {
                 self.error = error.localizedDescription
             }

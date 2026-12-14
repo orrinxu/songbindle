@@ -44,6 +44,7 @@ private struct SongChanges: View {
     @ViewState private var seeded = false
     @ViewState private var confirmRemove = false
     @ViewState private var starting = false
+    @ViewState private var planSeq = 0
 
     struct Options: Equatable {
         var art = true, embed = true, remove = false, lyrics = false, cover = false
@@ -90,7 +91,10 @@ private struct SongChanges: View {
             status = (try? await Core.shared.call("SyncStatus")) ?? .null
             if running { await follow() } else if model.studyPlan == nil && model.syncOutcome == nil { await makePlan(rescan: false) }
         }
-        .onChange(of: opts) { _, _ in Task { await makePlan(rescan: false) } }
+        .onChange(of: opts) { _, _ in
+            guard model.studyPlan == nil, model.syncOutcome == nil, !running else { return }
+            Task { await makePlan(rescan: false) }
+        }
     }
 
     private func makePlan(rescan: Bool) async {
@@ -98,15 +102,20 @@ private struct SongChanges: View {
             error = "Add a music folder in Settings first."
             return
         }
+        planSeq += 1
+        let my = planSeq
         loading = true
-        defer { loading = false }
         _ = await model.library.flush()
         do {
-            plan = try await Core.shared.call("SyncPlan", JSON(model.root), ["art": .bool(opts.art), "embed": .bool(opts.embed), "remove": .bool(opts.remove), "rescan": .bool(rescan)])
+            let p = try await Core.shared.call("SyncPlan", JSON(model.root), ["art": .bool(opts.art), "embed": .bool(opts.embed), "remove": .bool(opts.remove), "rescan": .bool(rescan)])
+            guard my == planSeq else { return } // a newer plan was asked for
+            plan = p
             error = nil
         } catch {
+            guard my == planSeq else { return }
             self.error = error.localizedDescription
         }
+        loading = false
     }
 
     private func start() {
@@ -132,17 +141,20 @@ private struct SongChanges: View {
 
     /// Follows a copy until it ends, then shows how it ended.
     private func follow() async {
-        while true {
-            guard let s = try? await Core.shared.call("SyncStatus") else { return }
-            status = s
-            if s["phase"].string == "done" || s["phase"].string == "idle" { break }
+        while !Task.isCancelled {
+            if let s = try? await Core.shared.call("SyncStatus") {
+                status = s
+                if s["phase"].string == "done" || s["phase"].string == "idle" { break }
+            }
             try? await Task.sleep(for: .milliseconds(500))
         }
-        if status["phase"].string == "done" { model.syncOutcome = status }
+        if Task.isCancelled { return } // the screen closed; it picks the copy up again when it reopens
+        let final = status
         model.library.drop()
         await model.refreshStorages()
         model.changed()
         await model.refreshPendingPlaylists()
+        if final["phase"].string == "done" { model.syncOutcome = final }
     }
 
     // MARK: The plan
@@ -260,7 +272,7 @@ private struct SongChanges: View {
                 Text(pending == 0 ? "Nothing will be copied." : "Nothing has been copied yet.").foregroundStyle(.secondary)
                 Spacer()
                 Button("Read the music folders again") { Task { await makePlan(rescan: true) } }
-                Button(pending == 0 ? "Nothing to do" : "Copy \(Fmt.plural(copyN, "file")) (\(Fmt.size(p["copyBytes"].int64)))" + (p["remove"].int > 0 ? " and remove \(p["remove"].int)" : "")) {
+                Button(pending == 0 ? "Nothing to do" : copyN == 0 ? "Remove \(Fmt.plural(p["remove"].int, "file")) from the player" : "Copy \(Fmt.plural(copyN, "file")) (\(Fmt.size(p["copyBytes"].int64)))" + (p["remove"].int > 0 ? " and remove \(p["remove"].int)" : "")) {
                     if p["remove"].int > 0 { confirmRemove = true } else { start() }
                 }
                 .buttonStyle(.borderedProminent).tint(.brandDeep)
@@ -362,7 +374,7 @@ private struct DoneView: View {
     var body: some View {
         let r = status["result"]
         let failed = r["cancelled"].bool || r["noSpace"].bool || !status["error"].isNull || r["failed"].int > 0
-        let head = r["cancelled"].bool ? "Stopped" : r["noSpace"].bool ? "The player is full" : !status["error"].isNull ? "Stopped" : "Sent"
+        let head = r["cancelled"].bool ? "Stopped" : r["noSpace"].bool ? "The player is full" : !status["error"].isNull ? "Stopped" : r["failed"].int > 0 ? "Sent, with problems" : "Sent"
         var lines: [String] = []
         if r["copied"].int > 0 { lines.append(Fmt.plural(r["copied"].int, "new file") + " copied") }
         if r["updated"].int > 0 { lines.append("\(Fmt.count(r["updated"].int)) updated") }
@@ -372,7 +384,7 @@ private struct DoneView: View {
         if r["skipped"].int > 0 { lines.append("\(Fmt.count(r["skipped"].int)) left alone (changed on the player since the review)") }
         if r["failed"].int > 0 { lines.append("\(Fmt.count(r["failed"].int)) failed") }
         if status["navidromeCleaned"].int > 0 { lines.append(Fmt.plural(status["navidromeCleaned"].int, "Navidrome download") + " removed from this Mac") }
-        return VStack(alignment: .leading, spacing: 12) {
+        return ScrollView { VStack(alignment: .leading, spacing: 12) {
             GroupBox {
                 VStack(alignment: .leading, spacing: 8) {
                     Label(head, systemImage: failed ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
@@ -397,9 +409,8 @@ private struct DoneView: View {
                     }
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(8)
             }
-            Spacer()
         }
-        .frame(maxWidth: 760, alignment: .leading)
+        .frame(maxWidth: 760, alignment: .leading) }
     }
 }
 
@@ -408,6 +419,7 @@ private struct StudyView: View {
     let plan: JSON
     let start: () -> Void
     let cancel: () -> Void
+    @ViewState private var started = false
     var body: some View {
         let p = plan
         let n = p["new"].int + p["changed"].int
@@ -437,8 +449,8 @@ private struct StudyView: View {
             HStack {
                 Spacer()
                 Button("Cancel", action: cancel)
-                Button(n == 0 ? "Nothing to copy" : "Copy \(Fmt.plural(n, "file")) to \(p["musicDir"].string) (\(Fmt.size(p["copyBytes"].int64)))", action: start)
-                    .buttonStyle(.borderedProminent).tint(.brandDeep).disabled(n == 0 || !p["fits"].bool)
+                Button(n == 0 ? "Nothing to copy" : "Copy \(Fmt.plural(n, "file")) to \(p["musicDir"].string) (\(Fmt.size(p["copyBytes"].int64)))") { started = true; start() }
+                    .buttonStyle(.borderedProminent).tint(.brandDeep).disabled(n == 0 || !p["fits"].bool || started)
             }
             Spacer()
         }

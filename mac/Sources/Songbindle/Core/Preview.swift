@@ -33,11 +33,16 @@ final class Preview {
         start()
     }
 
+    private var seq = 0
+
     private func start() {
         guard let item = current else { return }
+        seq += 1
+        let my = seq
         Task {
             do {
                 let path = try await Core.shared.call("MediaURL", JSON(item.root), JSON(item.path)).string
+                guard my == seq else { return } // a newer song was asked for meanwhile
                 guard let url = Core.shared.mediaURL(path) else { return }
                 stopPlayer()
                 let p = AVPlayer(url: url)
@@ -54,6 +59,8 @@ final class Preview {
                 p.play()
                 playing = true
             } catch {
+                guard my == seq else { return }
+                stopPlayer()
                 playing = false
             }
         }

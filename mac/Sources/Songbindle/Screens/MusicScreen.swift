@@ -57,19 +57,22 @@ final class PlayerSongs {
     private(set) var loading = false
     private(set) var error: String?
     @ObservationIgnored private var loadedFor = ""
+    @ObservationIgnored private var rowsRoot = ""
     @ObservationIgnored private var onlyCache: (key: String, rows: [PlayerTrack])?
 
     func load(_ model: AppModel, refresh: Bool) async {
         let root = model.root
         let key = "\(root)|\(model.generation)"
-        guard !root.isEmpty else { rows = []; loadedFor = ""; return }
+        guard !root.isEmpty else { rows = []; loadedFor = ""; rowsRoot = ""; return }
         if !refresh, loadedFor == key { return }
+        if rowsRoot != root { rows = []; onlyCache = nil; error = nil }
         loading = true
         defer { loading = false }
         do {
             let r: [PlayerTrack] = try await Core.shared.call([PlayerTrack].self, "PlayerLibrary", JSON(root), JSON(refresh))
             guard root == model.root else { return }
             rows = r
+            rowsRoot = root
             onlyCache = nil
             loadedFor = key
             error = nil
@@ -77,13 +80,19 @@ final class PlayerSongs {
             model.scanned.insert(root)
             if first { await model.refreshPendingPlaylists() }
         } catch {
+            guard root == model.root else { return }
+            rows = []
+            rowsRoot = root
+            onlyCache = nil
             self.error = error.localizedDescription
         }
     }
 
     /// The path below the music folder ("MUSIC/A/B.mp3" → "a/b.mp3"), how the Mac's songs are matched.
     static func relKey(_ path: String) -> String {
-        guard let i = path.firstIndex(of: "/") else { return path.lowercased() }
+        // Only songs in the MUSIC folder can be copies of songs on this Mac;
+        // anything else (Language Study, files at the top) never matches.
+        guard let i = path.firstIndex(of: "/"), path[..<i].lowercased() == "music" else { return "\u{1}" + path.lowercased() }
         return String(path[path.index(after: i)...]).lowercased()
     }
 
@@ -146,7 +155,7 @@ private struct PcGate<Content: View>: View {
                     if lib.refreshing {
                         HStack(spacing: 6) {
                             ProgressView().controlSize(.small)
-                            Text("Showing your music from last time while checking for changes…").font(.caption).foregroundStyle(.secondary)
+                            Text("Checking your music folders for changes…").font(.caption).foregroundStyle(.secondary)
                         }
                     }
                     if lib.seeded { Note("First run: the songs already on the player are ticked, so nothing changes there until you change a tick. New music starts unticked.") }
@@ -604,7 +613,14 @@ struct TrackInfoPanel: View {
         .task(id: key) {
             info = .null
             error = nil
-            do { info = try await load() } catch { self.error = error.localizedDescription }
+            do {
+                let v = try await load()
+                if Task.isCancelled { return } // another song was chosen meanwhile
+                info = v
+            } catch {
+                if Task.isCancelled { return }
+                self.error = error.localizedDescription
+            }
         }
     }
 
@@ -663,7 +679,7 @@ private struct DeleteSheet: View {
                     ErrorText(message: "\(r["failed"].array.count) failed: " + r["failed"].strings.prefix(10).joined(separator: "; "))
                 }
                 if !r["playlists"].array.isEmpty {
-                    Note("Playlists that still list deleted tracks (not changed; they are rebuilt the next time you send): " + r["playlists"].strings.joined(separator: ", ") + ".")
+                    Note("Playlists that still list deleted tracks (not changed here; Songbindle’s own playlists are rebuilt the next time you send, others are left as they are): " + r["playlists"].strings.joined(separator: ", ") + ".")
                 }
             } else {
                 Text("\(Fmt.plural(files.count, "file")), \(Fmt.size(preview["bytes"].int64)) will be deleted from \(root). This cannot be undone.")
@@ -691,7 +707,7 @@ private struct DeleteSheet: View {
             HStack {
                 Spacer()
                 if result == nil {
-                    Button("Cancel") { finish(false) }.keyboardShortcut(.cancelAction).disabled(busy)
+                    Button(error == nil ? "Cancel" : "Close") { finish(error != nil) }.keyboardShortcut(.cancelAction).disabled(busy)
                     Button(busy ? "Deleting…" : "Delete \(Fmt.plural(files.count, "file")) (\(Fmt.size(preview["bytes"].int64)))") {
                         busy = true
                         Task {

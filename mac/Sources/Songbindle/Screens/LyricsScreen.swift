@@ -52,7 +52,7 @@ struct LyricsScreen: View {
             }
         }
         .padding(24)
-        .task {
+        .task(id: targets.map(\.root)) {
             if !targets.contains(where: { $0.root == target }) {
                 target = targets.first(where: { $0.root == model.root })?.root ?? targets.first?.root ?? ""
             }
@@ -69,22 +69,31 @@ struct LyricsScreen: View {
     private var running: Bool { status["phase"].string == "run" }
 
     private func scan() async {
+        let want = target
         loading = true
-        defer { loading = false }
+        plan = .null
         do {
-            plan = try await Core.shared.call("ExtrasPlan", JSON(target))
+            let p = try await Core.shared.call("ExtrasPlan", JSON(want))
+            guard want == target else { return } // another folder was chosen meanwhile
+            plan = p
             error = nil
-        } catch { self.error = error.localizedDescription }
+        } catch {
+            guard want == target else { return }
+            self.error = error.localizedDescription
+        }
+        loading = false
     }
 
     private func follow() async {
         cancelling = false
-        while true {
-            guard let s = try? await Core.shared.call("ExtrasStatus") else { return }
-            status = s
-            if s["phase"].string != "run" { break }
+        while !Task.isCancelled {
+            if let s = try? await Core.shared.call("ExtrasStatus") {
+                status = s
+                if s["phase"].string != "run" { break }
+            }
             try? await Task.sleep(for: .milliseconds(700))
         }
+        if Task.isCancelled { return } // the screen closed; it picks the run up again when it reopens
         showDone = true
         plan = .null
     }
@@ -148,7 +157,7 @@ struct LyricsScreen: View {
                         HStack {
                             Text(i["label"].string).lineLimit(1)
                             Spacer()
-                            if let r = i["reason"].stringOrNil { Text(r).font(.caption).foregroundStyle(Color.warn) }
+                            if !i["reason"].string.isEmpty { Text(i["reason"].string).font(.caption).foregroundStyle(Color.warn) }
                             else { Text(i["path"].string.isEmpty ? "(top folder)" : i["path"].string).font(.caption.monospaced()).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle) }
                         }
                     }
@@ -281,9 +290,13 @@ struct ArtCheckBox: View {
                     if busy { ProgressView().controlSize(.small) }
                     Button("Run the check") {
                         busy = true
+                        let want = root
                         Task {
                             defer { busy = false }
-                            do { report = try await Core.shared.call("ArtCheck", JSON(root), JSON(embed)); error = nil } catch { self.error = error.localizedDescription }
+                            do {
+                                let r = try await Core.shared.call("ArtCheck", JSON(want), JSON(embed))
+                                if want == root { report = r; error = nil }
+                            } catch { if want == root { self.error = error.localizedDescription } }
                         }
                     }.disabled(busy)
                 }

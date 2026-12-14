@@ -17,6 +17,7 @@ struct PlaylistsScreen: View {
     @ViewState private var error: String?
     @ViewState private var styleSet = true
     @ViewState private var checkingFormat = false
+    @ViewState private var saving: Task<Void, Never>?
 
     private var hasDrive: Bool { model.current != nil }
 
@@ -218,15 +219,21 @@ struct PlaylistsScreen: View {
         }
         let wasSaved = saved
         saved = savedNow
-        Task {
+        let previous = saving
+        saving = Task {
+            await previous?.value
             do {
                 if ruleTouched { try await Core.shared.call("SaveRules", ["playlists": .array(savedNow.map(\.json))]) }
                 if !ids.isEmpty { try await Core.shared.call("ManualTick", JSON(ids), JSON(on)) }
                 await model.refreshPendingPlaylists()
             } catch {
-                saved = wasSaved
-                for k in keys where k.hasPrefix("s") { if let i = Int(k.dropFirst()), rules.indices.contains(i), wasSaved.indices.contains(i) { rules[i].off = wasSaved[i].off } }
-                manual = wasManual
+                for k in keys where k.hasPrefix("s") {
+                    guard let i = Int(k.dropFirst()), wasSaved.indices.contains(i) else { continue }
+                    if saved.indices.contains(i) { saved[i].off = wasSaved[i].off }
+                    if rules.indices.contains(i) { rules[i].off = wasSaved[i].off }
+                }
+                let old = Dictionary(uniqueKeysWithValues: wasManual.map { ($0["id"].string, $0) })
+                manual = manual.map { ids.contains($0["id"].string) ? (old[$0["id"].string] ?? $0) : $0 }
                 model.show(error)
             }
         }
@@ -405,20 +412,24 @@ private struct RuleEditor: View {
     private static let sorts = [("album", "Album by album"), ("path", "By folder"), ("added", "Newest on the player first"), ("year", "Oldest first"), ("shuffle", "Shuffled")]
 
     private var rule: Binding<RuleDraft> { $rules[index] }
-    private var dirty: Bool { rules != saved }
+    private var dirty: Bool { !saved.indices.contains(index) || rules[index] != saved[index] }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 TextField("Name of the playlist", text: rule.name).textFieldStyle(.plain).font(.title2.weight(.semibold))
                 Button("Delete", role: .destructive) { confirmDelete = true }
-                Button("Revert") { rules = saved; info = [:]; status = ""; reset(saved.indices.contains(index) ? index : nil) }.disabled(!dirty)
-                Button("Save") { save() }.buttonStyle(.borderedProminent).tint(.brandDeep).disabled(!dirty)
+                Button("Revert") {
+                    status = ""
+                    if saved.indices.contains(index) { rules[index] = saved[index]; info["s\(index)"] = nil }
+                    else { rules.remove(at: index); info = [:]; reset(rules.isEmpty ? nil : max(0, index - 1)) }
+                }.disabled(!dirty)
+                Button("Save") { save() }.buttonStyle(.borderedProminent).tint(.brandDeep).disabled(rules == saved)
                     .keyboardShortcut("s", modifiers: .command)
             }
             if dirty || !status.isEmpty { Text(dirty ? "Not saved yet." : status).font(.caption).foregroundStyle(.secondary) }
 
-            sentence
+            ScrollView { sentence.frame(maxWidth: .infinity, alignment: .leading) }.frame(maxHeight: 240).fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 12) {
                 Button { rules[index].conds.append(.init()) } label: { Label("Add a condition", systemImage: "plus") }
                 Picker("Order", selection: rule.sort) { ForEach(Self.sorts, id: \.0) { Text($0.1).tag($0.0) } }.fixedSize()
@@ -519,6 +530,7 @@ private struct RuleEditor: View {
         guard hasDrive else { return }
         do {
             let r = try await Core.shared.call("PreviewRule", JSON(model.root), rules[index].json)
+            if Task.isCancelled { return } // the rule changed meanwhile
             preview = r
             previewError = nil
             info["s\(index)"] = ListInfo(n: r["kept"].int, over: r["over"].bool, tracks: r["sample"].array)
@@ -575,6 +587,8 @@ private struct ManualEditor: View {
     @ViewState private var notice = ""
     @ViewState private var failure: String?
     @ViewState private var confirmDelete = false
+    @ViewState private var acting = false
+    @FocusState private var nameFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -614,7 +628,9 @@ private struct ManualEditor: View {
         return VStack(alignment: .leading, spacing: 6) {
             HStack {
                 TextField("Name of the playlist", text: $name).textFieldStyle(.plain).font(.title2.weight(.semibold))
+                    .focused($nameFocused)
                     .onSubmit { rename() }
+                    .onChange(of: nameFocused) { _, f in if !f { rename() } }
                 Button("Delete", role: .destructive) { confirmDelete = true }
                 Button(adding ? "Done adding" : "Add songs") { adding.toggle() }
                     .buttonStyle(.borderedProminent).tint(adding ? .secondary : .brandDeep)
@@ -697,6 +713,9 @@ private struct ManualEditor: View {
     }
 
     private func act(_ fn: () async throws -> JSON, _ ok: String) async {
+        guard !acting else { return }
+        acting = true
+        defer { acting = false }
         if let v = await guarded(fn) { view = v; notice = ok; changed() }
     }
 
@@ -713,7 +732,7 @@ private struct ManualEditor: View {
         Task {
             if let v = await guarded({ try await Core.shared.call("ManualRename", JSON(model.root), JSON(id), JSON(n)) }) {
                 view = v
-                notice = "Renamed. The file on the player is renamed when you send."
+                notice = "Renamed. The next send writes it under the new name; the file with the old name stays on the player until you delete it."
                 changed()
             } else { name = view["name"].string }
         }
@@ -778,7 +797,9 @@ private struct LibraryPicker: View {
         .task(id: query) {
             if loaded { try? await Task.sleep(for: .milliseconds(200)) }
             if Task.isCancelled { return }
-            artists = (try? await Core.shared.call("Library", JSON(model.root), JSON(query)).array) ?? []
+            let found = (try? await Core.shared.call("Library", JSON(model.root), JSON(query)).array) ?? []
+            if Task.isCancelled { return }
+            artists = found
             loaded = true
         }
     }
