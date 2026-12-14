@@ -29,6 +29,7 @@ struct SettingsScreen: View {
             LastFMSection()
             ScrobbleSection()
             SpotifySection()
+            PlayerExtrasSection()
             Section("Settings file") {
                 HStack {
                     Note("Your settings, rules and playlists are kept in Songbindle’s settings folder on this Mac. Keys, secrets and passwords never leave it except to the service they belong to.")
@@ -346,6 +347,39 @@ private struct SpotifySection: View {
             Text("Spotify playlist links")
         } footer: {
             Note("Optional. Lets “Paste a song list” read a link to one of your own Spotify playlists and build it from the music you own. Spotify asks for a Premium account and a client ID of your own (tick Web API when you create the app; the client secret is not needed). Songbindle can only read your playlists; no music is downloaded.")
+        }
+    }
+}
+
+/// The scrobbler mod's Last.fm log, and the mods Songbindle can describe.
+private struct PlayerExtrasSection: View {
+    @Environment(AppModel.self) private var model
+    @ViewState private var logs: [JSON] = []
+    @ViewState private var showMods = false
+
+    var body: some View {
+        Section("Player extras") {
+            ForEach(logs, id: \.self) { ScrobbleLogCard(log: $0) }
+            if logs.isEmpty {
+                Text("No scrobbler log on the player. If you install the scrobbler mod, its plays can be sent to Last.fm from here.")
+                    .font(.callout).foregroundStyle(.secondary)
+            }
+            LabeledContent("Mods for the A55") {
+                Button("What they are, and which are installed…") { showMods = true }
+            }
+        }
+        .task(id: "\(model.root)|\(model.generation)") { logs = (try? await Core.shared.call("ScrobbleLogs").array) ?? [] }
+        .sheet(isPresented: $showMods) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Mods").font(.title2.weight(.semibold))
+                    Spacer()
+                    Button("Done") { showMods = false }.keyboardShortcut(.defaultAction)
+                }
+                ModsView()
+            }
+            .padding(20)
+            .frame(width: 780, height: 640)
         }
     }
 }

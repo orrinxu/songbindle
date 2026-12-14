@@ -56,7 +56,6 @@ struct ContentView: View {
         case .music: MusicScreen()
         case .playlists: PlaylistsScreen()
         case .lyrics: LyricsScreen()
-        case .player: PlayerScreen()
         case .navidrome: NavidromeScreen()
         case .settings: SettingsScreen()
         case .changes: ChangesScreen()

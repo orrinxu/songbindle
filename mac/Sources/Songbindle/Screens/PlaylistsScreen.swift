@@ -15,6 +15,8 @@ struct PlaylistsScreen: View {
     @ViewState private var info: [String: ListInfo] = [:]
     @ViewState private var loading = true
     @ViewState private var error: String?
+    @ViewState private var styleSet = true
+    @ViewState private var checkingFormat = false
 
     private var hasDrive: Bool { model.current != nil }
 
@@ -27,6 +29,21 @@ struct PlaylistsScreen: View {
                 Button("New playlist") { sel = .new }.buttonStyle(.borderedProminent).tint(.brandDeep)
             }
             .padding([.horizontal, .top], 24).padding(.bottom, 12)
+            if !styleSet && hasDrive {
+                HStack(alignment: .top, spacing: 10) {
+                    Image(systemName: "questionmark.diamond.fill").foregroundStyle(Color.warn).font(.title3)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Playlist format not checked on this player").bold()
+                        Text("Sony doesn’t say which playlist spelling the A55 accepts. Until you check, playlists use a best guess and might not show up. It takes one eject and a look at the player.")
+                            .font(.callout).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Check the format") { checkingFormat = true }.buttonStyle(.borderedProminent).tint(.brandDeep)
+                }
+                .padding(12)
+                .background(Color.warn.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                .padding(.horizontal, 24).padding(.bottom, 12)
+            }
             if let error {
                 VStack(alignment: .leading) { ErrorText(message: error); Spacer() }.padding(24)
             } else if loading {
@@ -40,6 +57,18 @@ struct PlaylistsScreen: View {
             }
         }
         .task(id: "\(model.root)|\(model.generation)") { await load() }
+        .sheet(isPresented: $checkingFormat, onDismiss: { Task { await load() } }) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Playlist format").font(.title2.weight(.semibold))
+                    Spacer()
+                    Button("Done") { checkingFormat = false }.keyboardShortcut(.defaultAction)
+                }
+                FormatProbe()
+            }
+            .padding(20)
+            .frame(width: 780, height: 620)
+        }
     }
 
     // MARK: Loading
@@ -49,6 +78,7 @@ struct PlaylistsScreen: View {
             if fields.isEmpty { fields = try await Core.shared.call("Fields").array.map(FieldSpec.init) }
             let rv = try await Core.shared.call("Rules")
             // Edits not saved yet survive a reload of the list.
+            styleSet = !rv["file"]["style"].isNull
             let fresh = rv["file"]["playlists"].array.map(RuleDraft.init)
             if rules == saved { rules = fresh }
             saved = fresh
@@ -143,8 +173,14 @@ struct PlaylistsScreen: View {
             .listStyle(.sidebar)
             if hasDrive {
                 Divider()
-                Button { sel = .importing } label: { Label("Copy one from the player", systemImage: "square.and.arrow.down") }
-                    .buttonStyle(.borderless).padding(12)
+                VStack(alignment: .leading, spacing: 8) {
+                    Button { sel = .importing } label: { Label("Copy one from the player", systemImage: "square.and.arrow.down") }
+                        .buttonStyle(.borderless)
+                    Button { checkingFormat = true } label: {
+                        Label(styleSet ? "Format checked · check again" : "Check the playlist format", systemImage: styleSet ? "checkmark.seal" : "questionmark.diamond")
+                    }
+                    .buttonStyle(.borderless).foregroundStyle(styleSet ? .secondary : Color.warn)
+                }.padding(12)
             }
         }
     }

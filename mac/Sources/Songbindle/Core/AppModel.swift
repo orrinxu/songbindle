@@ -5,17 +5,16 @@ import SwiftUI
 /// The places in the sidebar, in the order of the old window's menu, plus
 /// Navidrome. "changes" (What will change) opens from the bundle panel.
 enum Screen: String, CaseIterable, Identifiable, Hashable {
-    case music, playlists, lyrics, player, navidrome, settings, changes
+    case music, playlists, lyrics, navidrome, settings, changes
     var id: String { rawValue }
 
-    static let sidebar: [Screen] = [.music, .playlists, .lyrics, .player, .navidrome, .settings]
+    static let sidebar: [Screen] = [.music, .playlists, .lyrics, .navidrome, .settings]
 
     var label: String {
         switch self {
         case .music: return "Music"
         case .playlists: return "Playlists"
         case .lyrics: return "Lyrics and covers"
-        case .player: return "Player"
         case .navidrome: return "Navidrome"
         case .settings: return "Settings"
         case .changes: return "What will change"
@@ -27,7 +26,6 @@ enum Screen: String, CaseIterable, Identifiable, Hashable {
         case .music: return "music.note"
         case .playlists: return "music.note.list"
         case .lyrics: return "text.bubble"
-        case .player: return "ipod"
         case .navidrome: return "server.rack"
         case .settings: return "slider.horizontal.3"
         case .changes: return "arrow.left.arrow.right"
