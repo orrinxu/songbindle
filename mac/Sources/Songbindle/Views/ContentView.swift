@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ContentView: View {
     @Environment(AppModel.self) private var model
-    @ViewState private var showBundle = true
 
     var body: some View {
         @Bindable var model = model
@@ -32,19 +31,20 @@ struct ContentView: View {
                     detail
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // minHeight 0: a screen taller than the window scrolls or is cut,
+            // it never stretches the window's layout.
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity)
+            .clipped()
             .safeAreaInset(edge: .bottom, spacing: 0) { PreviewBar() }
-            .inspector(isPresented: $showBundle) {
-                BundlePanel()
-                    .inspectorColumnWidth(min: 260, ideal: 300, max: 380)
+            .inspector(isPresented: Binding(get: { model.inspect != nil }, set: { if !$0 { model.inspect = nil } })) {
+                DetailPanel()
+                    .inspectorColumnWidth(min: 280, ideal: 320, max: 420)
             }
         }
         .toolbar {
-            ToolbarItem(placement: .primaryAction) {
-                Button { showBundle.toggle() } label: { Label("Going to the player", systemImage: "sidebar.right") }
-                    .help("Show or hide what is going to the player")
-            }
+            ToolbarItem(placement: .primaryAction) { SendButton() }
         }
+        .onChange(of: model.screen) { _, _ in model.inspect = nil; model.showSend = false }
         .overlay(alignment: .bottom) { ToastView() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if model.ready { Task { await model.refreshStorages() } }
@@ -115,6 +115,28 @@ struct ToastView: View {
                 try? await Task.sleep(for: .seconds(8))
                 if model.toast == t { model.toast = nil }
             }
+        }
+    }
+}
+
+/// The toolbar's Send button: what is waiting to go, and the full panel in a popover.
+struct SendButton: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        @Bindable var model = model
+        let lib = model.library
+        let n = lib.isLoaded && lib.key == model.root ? lib.count(lib.tracks).send : 0
+        let pls = model.pendingFor == model.root ? model.pendingPlaylists.count : 0
+        let text = model.current == nil ? "No player"
+            : n > 0 ? "Send \(Fmt.plural(n, "song"))" + (pls > 0 ? " + \(pls)" : "")
+            : pls > 0 ? "Send \(Fmt.plural(pls, "playlist"))" : "Player"
+        Button { model.showSend.toggle() } label: {
+            Label(text, systemImage: n + pls > 0 ? "arrow.up.circle.fill" : "externaldrive")
+                .labelStyle(.titleAndIcon)
+        }
+        .help("Free space, what is going to the player, and Send")
+        .popover(isPresented: $model.showSend, arrowEdge: .bottom) {
+            BundlePanel().frame(width: 340, height: 560)
         }
     }
 }

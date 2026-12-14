@@ -37,6 +37,8 @@ enum Screen: String, CaseIterable, Identifiable, Hashable {
 
 /// AppModel is what every screen shares: the engine's state that more than one
 /// screen shows (storages, the chosen storage, settings), and navigation.
+enum Inspect: Hashable { case album(String), macTrack(String), playerTrack(String) }
+
 @MainActor
 @Observable
 final class AppModel {
@@ -54,6 +56,10 @@ final class AppModel {
     var generation = 0
     /// A short message shown at the bottom of the window.
     var toast: String?
+    /// What the right sidebar shows details of; nil hides it.
+    var inspect: Inspect?
+    /// The Send popover in the toolbar.
+    var showSend = false
 
     /// The music on this Mac with the ticks (Music screen and bundle panel).
     let library = Library()

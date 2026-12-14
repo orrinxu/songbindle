@@ -32,6 +32,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         MainActor.assumeIsolated { Core.shared.stop() }
     }
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        // Never restore saved column heights: a layout saved taller than the
+        // window draws everything off screen and leaves the window blank.
+        let d = UserDefaults.standard
+        for key in d.dictionaryRepresentation().keys where key.hasPrefix("NSSplitView Subview Frames") {
+            d.removeObject(forKey: key)
+        }
+    }
     func applicationDidFinishLaunching(_ notification: Notification) {
         // Started from the command line (swift run) the process is not a bundle: make it a regular app.
         NSApp.setActivationPolicy(.regular)

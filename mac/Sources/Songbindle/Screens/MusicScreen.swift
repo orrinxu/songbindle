@@ -1,37 +1,107 @@
 import AppKit
 import SwiftUI
 
-/// Music: the music on this Mac (Albums, Artists, Songs), where a tick means
-/// "goes to the player", and what is on the player now (On the player), where
-/// a tick means "delete from the player" or "send to Language Study".
+/// Music: the music on this Mac, where a tick means "goes to the player",
+/// plus the songs that are only on the player. "Show" narrows every view to
+/// what is on the player or what is not.
 struct MusicScreen: View {
     @Environment(AppModel.self) private var model
 
-    enum Tab: String, CaseIterable { case albums = "Albums", artists = "Artists", songs = "Songs", onPlayer = "On the player" }
+    enum Tab: String, CaseIterable { case albums = "Albums", artists = "Artists", songs = "Songs" }
     @ViewState private var tab: Tab = .albums
     @ViewState private var artistFilter: String?
+    @ViewState private var show: Show = .all
+    @ViewState private var player = PlayerSongs()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Text("Music").font(.largeTitle.weight(.semibold))
                 Spacer()
+                Picker("Show", selection: $show) { ForEach(Show.allCases, id: \.self) { Text($0.rawValue) } }
+                    .fixedSize().disabled(model.root.isEmpty)
+                    .help("Everything, only what is on the player, or only what is not")
                 Picker("", selection: $tab) { ForEach(Tab.allCases, id: \.self) { Text($0.rawValue) } }
                     .pickerStyle(.segmented).fixedSize()
             }
-            if tab == .onPlayer {
-                PlayerFilesView()
-            } else {
-                PcGate {
+            PcGate {
+                VStack(alignment: .leading, spacing: 8) {
+                    if tab != .songs && show != .notOnPlayer && player.onlyThere(model.library).count > 0 {
+                        HStack(spacing: 6) {
+                            Image(systemName: "externaldrive").foregroundStyle(.secondary)
+                            Text("\(Fmt.plural(player.onlyThere(model.library).count, "song")) on the player \(player.onlyThere(model.library).count == 1 ? "is" : "are") not on this Mac.").foregroundStyle(.secondary)
+                            Button("Show them") { show = .onPlayer; tab = .songs }.buttonStyle(.link)
+                        }.font(.callout)
+                    }
                     switch tab {
-                    case .albums: AlbumsView(artistFilter: $artistFilter)
-                    case .artists: ArtistsView { artist in artistFilter = artist; tab = .albums }
-                    default: SongsView()
+                    case .albums: AlbumsView(artistFilter: $artistFilter, show: show)
+                    case .artists: ArtistsView(show: show) { artist in artistFilter = artist; tab = .albums }
+                    case .songs: SongsView(show: show, player: player)
                     }
                 }
             }
         }
         .padding(24)
+        .task(id: "\(model.root)|\(model.generation)") { await player.load(model, refresh: false) }
+        .onChange(of: model.root) { _, r in if r.isEmpty { show = .all } }
+    }
+}
+
+enum Show: String, CaseIterable { case all = "Everything", onPlayer = "On the player", notOnPlayer = "Not on the player" }
+
+/// The songs on the player's chosen storage, read in the background.
+@MainActor
+@Observable
+final class PlayerSongs {
+    private(set) var rows: [PlayerTrack] = []
+    private(set) var loading = false
+    private(set) var error: String?
+    @ObservationIgnored private var loadedFor = ""
+    @ObservationIgnored private var onlyCache: (key: String, rows: [PlayerTrack])?
+
+    func load(_ model: AppModel, refresh: Bool) async {
+        let root = model.root
+        let key = "\(root)|\(model.generation)"
+        guard !root.isEmpty else { rows = []; loadedFor = ""; return }
+        if !refresh, loadedFor == key { return }
+        loading = true
+        defer { loading = false }
+        do {
+            let r: [PlayerTrack] = try await Core.shared.call([PlayerTrack].self, "PlayerLibrary", JSON(root), JSON(refresh))
+            guard root == model.root else { return }
+            rows = r
+            onlyCache = nil
+            loadedFor = key
+            error = nil
+            let first = !model.scanned.contains(root) || refresh
+            model.scanned.insert(root)
+            if first { await model.refreshPendingPlaylists() }
+        } catch {
+            self.error = error.localizedDescription
+        }
+    }
+
+    /// The path below the music folder ("MUSIC/A/B.mp3" → "a/b.mp3"), how the Mac's songs are matched.
+    static func relKey(_ path: String) -> String {
+        guard let i = path.firstIndex(of: "/") else { return path.lowercased() }
+        return String(path[path.index(after: i)...]).lowercased()
+    }
+
+    /// Songs on the player that are not in the music folders on this Mac.
+    func onlyThere(_ lib: Library) -> [PlayerTrack] {
+        let key = "\(rows.count)|\(lib.tracks.count)|\(lib.key ?? "")"
+        if let c = onlyCache, c.key == key { return c.rows }
+        let mac = Set(lib.tracks.map(\.key))
+        let out = rows.filter { !mac.contains(Self.relKey($0.path)) }
+        onlyCache = (key, out)
+        return out
+    }
+
+    /// Where each song of the Mac is on the player, by its key.
+    func paths() -> [String: String] {
+        var m: [String: String] = [:]
+        for r in rows { m[Self.relKey(r.path)] = r.path }
+        return m
     }
 }
 
@@ -145,13 +215,13 @@ private struct PcCover: View {
 private struct AlbumsView: View {
     @Environment(AppModel.self) private var model
     @Binding var artistFilter: String?
+    let show: Show
     @ViewState private var query = ""
-    @ViewState private var open: String?
 
     private var shown: [PcAlbum] {
         let terms = query.lowercased().split(separator: " ").map(String.init)
         return model.library.albums.filter { a in
-            (artistFilter == nil || a.artist.lowercased() == artistFilter) && terms.allSatisfy { a.search.contains($0) }
+            (artistFilter == nil || a.artist.lowercased() == artistFilter) && terms.allSatisfy { a.search.contains($0) } && show.keeps(a.tracks)
         }
     }
 
@@ -165,22 +235,18 @@ private struct AlbumsView: View {
                     Text(list.first?.artist ?? artistFilter).bold()
                 }
             }
-            HStack(alignment: .top, spacing: 16) {
-                ScrollView {
-                    if list.isEmpty {
-                        Text(model.library.albums.isEmpty ? "No music was found in your folders. Add one in Settings." : "Nothing matches “\(query)”.")
-                            .foregroundStyle(.secondary).padding(.top, 40).frame(maxWidth: .infinity)
-                    }
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 160, maximum: 200), spacing: 18)], spacing: 20) {
-                        ForEach(list) { a in
-                            AlbumCard(album: a, open: open == a.key) { open = open == a.key ? nil : a.key }
+            ScrollView {
+                if list.isEmpty {
+                    Text(model.library.albums.isEmpty ? "No music was found in your folders. Add one in Settings." : "Nothing matches “\(query)”.")
+                        .foregroundStyle(.secondary).padding(.top, 40).frame(maxWidth: .infinity)
+                }
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 160, maximum: 200), spacing: 18)], spacing: 20) {
+                    ForEach(list) { a in
+                        AlbumCard(album: a, open: model.inspect == .album(a.key)) {
+                            model.inspect = model.inspect == .album(a.key) ? nil : .album(a.key)
                         }
-                    }.padding(.vertical, 4)
-                }
-                if let key = open, let a = model.library.albums.first(where: { $0.key == key }) {
-                    AlbumSheet(album: a) { open = nil }
-                        .frame(width: 340)
-                }
+                    }
+                }.padding(.vertical, 4)
             }
         }
     }
@@ -213,7 +279,7 @@ private struct AlbumCard: View {
     }
 }
 
-private struct AlbumSheet: View {
+struct AlbumSheet: View {
     @Environment(AppModel.self) private var model
     let album: PcAlbum
     let close: () -> Void
@@ -255,6 +321,7 @@ private struct AlbumSheet: View {
 
 private struct ArtistsView: View {
     @Environment(AppModel.self) private var model
+    let show: Show
     let openArtist: (String) -> Void
     @ViewState private var query = ""
 
@@ -276,7 +343,7 @@ private struct ArtistsView: View {
             m[k]!.rows.append(contentsOf: a.tracks)
         }
         let q = query.lowercased().trimmingCharacters(in: .whitespaces)
-        return order.compactMap { m[$0] }.filter { q.isEmpty || $0.key.contains(q) }
+        return order.compactMap { m[$0] }.filter { (q.isEmpty || $0.key.contains(q)) && show.keeps($0.rows) }
     }
 
     var body: some View {
@@ -307,58 +374,191 @@ private struct ArtistsView: View {
     }
 }
 
-// MARK: - Songs (on this Mac)
+// MARK: - Songs
+
+extension Show {
+    /// Whether a group with these songs is shown: on the player means some are there, not on it means some are not.
+    func keeps(_ rows: [PcTrack]) -> Bool {
+        switch self {
+        case .all: true
+        case .onPlayer: rows.contains { $0.onPlayer }
+        case .notOnPlayer: rows.contains { !$0.onPlayer }
+        }
+    }
+}
+
+/// One line of the Songs table: a song on this Mac (mac set), on the player
+/// (playerPath set), or both.
+struct SongRow: Identifiable, Hashable {
+    let id: String
+    let mac: PcTrack?
+    let playerPath: String?
+    let title: String, artist: String, album: String, genre: String, format: String
+    let year: Int, trackNo: Int, size: Int64
+    let sortArtist: String
+    var onlyOnPlayer: Bool { mac == nil }
+    var placeText: String { mac == nil ? "only on player" : playerPath != nil ? "yes" : "no" }
+
+    init(_ t: PcTrack, playerPath: String?) {
+        id = "pc|" + t.rel; mac = t; self.playerPath = t.onPlayer ? (playerPath ?? "MUSIC/" + t.rel) : nil
+        title = t.shownTitle; artist = t.artist; album = t.shownAlbum; genre = t.genre; format = t.format
+        year = t.year; trackNo = t.trackNo; size = t.size; sortArtist = t.shownArtist
+    }
+    init(_ p: PlayerTrack) {
+        id = "pl|" + p.path; mac = nil; playerPath = p.path
+        title = p.shownTitle; artist = p.artist; album = p.shownAlbum; genre = p.genre; format = p.format
+        year = p.year; trackNo = p.trackNo; size = p.size; sortArtist = p.shownArtist
+    }
+}
 
 private struct SongsView: View {
     @Environment(AppModel.self) private var model
+    let show: Show
+    let player: PlayerSongs
     @ViewState private var query = ""
-    @ViewState private var sort = [KeyPathComparator(\PcTrack.shownArtist), KeyPathComparator(\PcTrack.year), KeyPathComparator(\PcTrack.shownAlbum), KeyPathComparator(\PcTrack.discNo), KeyPathComparator(\PcTrack.trackNo)]
-    @ViewState private var focus: PcTrack.ID?
+    @ViewState private var sort = [KeyPathComparator(\SongRow.sortArtist), KeyPathComparator(\SongRow.year), KeyPathComparator(\SongRow.album), KeyPathComparator(\SongRow.trackNo)]
+    @ViewState private var picked: Set<SongRow.ID> = []
+    @ViewState private var deleting: JSON?
+    @ViewState private var deletePaths: [String] = []
 
-    private var rows: [PcTrack] {
-        let terms = query.lowercased().split(separator: " ").map(String.init)
-        let base = terms.isEmpty ? model.library.tracks : model.library.tracks.filter { t in
-            let s = [t.title, t.artist, t.albumArtist, t.album, String(t.year), t.genre, t.format, t.rel].joined(separator: "\u{1}").lowercased()
-            return terms.allSatisfy { s.contains($0) }
+    private var rows: [SongRow] {
+        let lib = model.library
+        let where_ = player.paths()
+        var all: [SongRow] = []
+        do {
+            for t in lib.tracks {
+                if show == .onPlayer && !t.onPlayer { continue }
+                if show == .notOnPlayer && t.onPlayer { continue }
+                all.append(SongRow(t, playerPath: where_[t.key]))
+            }
         }
-        return base.sorted(using: sort)
+        if show != .notOnPlayer {
+            all += player.onlyThere(lib).map(SongRow.init)
+        }
+        let terms = query.lowercased().split(separator: " ").map(String.init)
+        if !terms.isEmpty {
+            all = all.filter { r in
+                let s = [r.title, r.artist, r.sortArtist, r.album, String(r.year), r.genre, r.format, r.mac?.rel ?? r.playerPath ?? ""].joined(separator: "\u{1}").lowercased()
+                return terms.allSatisfy { s.contains($0) }
+            }
+        }
+        return all.sorted(using: sort)
     }
 
     var body: some View {
         let lib = model.library
         let list = rows
+        let chosen = list.filter { picked.contains($0.id) }
+        let onPlayer = chosen.compactMap(\.playerPath)
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                TickBar(query: $query, prompt: "Search every column", shown: list)
-                Button("Read again") { Task { await lib.load(root: model.root, rescan: true) } }
-                    .help("Look in your music folders for new files")
+                TickBar(query: $query, prompt: "Search every column", shown: list.compactMap(\.mac))
+                if player.loading { ProgressView().controlSize(.small).help("Reading the player") }
+                Button("Read again") {
+                    Task { await lib.load(root: model.root, rescan: true); await player.load(model, refresh: true) }
+                }
+                .help("Look in your music folders and on the player for new files")
             }
             if lib.problems > 0 {
                 Note("\(Fmt.plural(lib.problems, "file")) \(lib.problems == 1 ? "has" : "have") no readable tags and \(lib.problems == 1 ? "is" : "are") listed by file name.")
             }
+            if let e = player.error { ErrorText(message: "The player could not be read: " + e) }
+            if !onPlayer.isEmpty {
+                HStack {
+                    Text("\(Fmt.plural(chosen.count, "song")) selected, \(onPlayer.count) on the player").foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Copy to Language Study") { study(onPlayer) }
+                        .help("Copy them into the player’s Language Study folder")
+                    Button("Delete \(onPlayer.count) from the player…") { askDelete(onPlayer) }
+                }.font(.callout)
+            }
             HStack(spacing: 12) {
-                Table(list, selection: $focus, sortOrder: $sort) {
-                    TableColumn("") { (t: PcTrack) in
-                        Toggle("", isOn: Binding(get: { lib.isTicked(t) }, set: { lib.set([t], on: $0) })).labelsHidden()
+                Table(list, selection: $picked, sortOrder: $sort) {
+                    TableColumn("") { (r: SongRow) in
+                        if let t = r.mac {
+                            Toggle("", isOn: Binding(get: { lib.isTicked(t) }, set: { lib.set([t], on: $0) })).labelsHidden()
+                                .help("Tick to send it to the player")
+                        } else {
+                            Image(systemName: "externaldrive").foregroundStyle(.secondary).help("Only on the player, not on this Mac")
+                        }
                     }.width(24)
-                    TableColumn("Title", value: \.shownTitle)
+                    TableColumn("Title", value: \.title) { r in
+                        HStack(spacing: 6) {
+                            if r.playerPath != nil {
+                                Button { play(r, in: list) } label: { Image(systemName: "play.fill").font(.caption) }
+                                    .buttonStyle(.borderless).help("Play from the player")
+                            }
+                            Text(r.title).foregroundStyle(r.onlyOnPlayer ? .secondary : .primary)
+                        }
+                    }
                     TableColumn("Artist", value: \.artist)
-                    TableColumn("Album", value: \.shownAlbum)
-                    TableColumn("Year", value: \.year) { t in Text(t.year > 0 ? String(t.year) : "").monospacedDigit() }.width(50)
-                    TableColumn("#", value: \.trackNo) { t in Text(t.trackNo > 0 ? String(t.trackNo) : "").monospacedDigit() }.width(32)
+                    TableColumn("Album", value: \.album)
+                    TableColumn("Year", value: \.year) { r in Text(r.year > 0 ? String(r.year) : "").monospacedDigit() }.width(50)
+                    TableColumn("#", value: \.trackNo) { r in Text(r.trackNo > 0 ? String(r.trackNo) : "").monospacedDigit() }.width(32)
                     TableColumn("Genre", value: \.genre).width(min: 60, ideal: 90)
-                    TableColumn("Format", value: \.format) { t in Text(t.format.uppercased()) }.width(56)
-                    TableColumn("Size", value: \.size) { t in Text(Fmt.size(t.size)).monospacedDigit() }.width(70)
-                    TableColumn("On player") { (t: PcTrack) in
-                        Text(t.onPlayer ? "yes" : "no").foregroundStyle(t.onPlayer ? Color.brandDeep : Color.secondary)
-                    }.width(64)
+                    TableColumn("Format", value: \.format) { r in Text(r.format.uppercased()) }.width(56)
+                    TableColumn("Size", value: \.size) { r in Text(Fmt.size(r.size)).monospacedDigit() }.width(70)
+                    TableColumn("On player", value: \.placeText) { r in
+                        Text(r.placeText).foregroundStyle(r.playerPath != nil ? Color.brandDeep : Color.secondary)
+                    }.width(90)
                 }
-                if let id = focus {
-                    TrackInfoPanel(key: "pc|" + id) { try await Core.shared.call("PcTrackInfo", JSON(id)) } close: { focus = nil }
-                        .frame(width: 280)
+                .contextMenu(forSelectionType: SongRow.ID.self) { ids in
+                    let sel = list.filter { ids.contains($0.id) }
+                    let paths = sel.compactMap(\.playerPath)
+                    let mac = sel.compactMap(\.mac)
+                    if !mac.isEmpty {
+                        Button("Tick to send") { lib.set(mac, on: true) }
+                        Button("Untick") { lib.set(mac, on: false) }
+                    }
+                    if !paths.isEmpty {
+                        Divider()
+                        Button("Copy to Language Study") { study(paths) }
+                        Button("Delete \(paths.count == 1 ? "it" : "\(paths.count)") from the player…") { askDelete(paths) }
+                    }
+                }
+            }
+            if show == .onPlayer && player.rows.isEmpty && !player.loading && player.error == nil {
+                Note("Nothing was found on the player.")
+            }
+        }
+        .onChange(of: picked) { _, ids in
+            if ids.count == 1, let id = ids.first {
+                model.inspect = id.hasPrefix("pc|") ? .macTrack(String(id.dropFirst(3))) : .playerTrack(String(id.dropFirst(3)))
+            } else if case .macTrack = model.inspect { model.inspect = nil }
+            else if case .playerTrack = model.inspect { model.inspect = nil }
+        }
+        .sheet(item: $deleting) { pv in
+            DeleteSheet(preview: pv, root: model.root, paths: deletePaths) { done in
+                deleting = nil
+                if done {
+                    picked = []
+                    model.library.drop()
+                    Task {
+                        await model.refreshStorages()
+                        model.changed()
+                        await model.refreshPendingPlaylists()
+                    }
                 }
             }
         }
+    }
+
+    private func play(_ r: SongRow, in list: [SongRow]) {
+        let playable = list.filter { $0.playerPath != nil }
+        let items = playable.map { Preview.Item(root: model.root, path: $0.playerPath!, title: $0.title, artist: $0.artist) }
+        Preview.shared.play(items, at: playable.firstIndex(of: r) ?? 0)
+    }
+
+    private func study(_ paths: [String]) {
+        run(model) {
+            model.studyPlan = try await Core.shared.call("StudyPlan", JSON(model.root), JSON(paths))
+            model.screen = .changes
+        }
+    }
+
+    private func askDelete(_ paths: [String]) {
+        deletePaths = paths
+        run(model) { deleting = try await Core.shared.call("DeletePreview", JSON(model.root), JSON(paths)) }
     }
 }
 
@@ -439,146 +639,6 @@ struct PlayerTrack: Decodable, Identifiable, Hashable {
     var shownAlbum: String { album.isEmpty ? "(unknown album)" : album }
     var shownArtist: String { !albumArtist.isEmpty ? albumArtist : !artist.isEmpty ? artist : "(unknown artist)" }
     var oursText: String { ours ? "yes" : "other" }
-}
-
-private struct PlayerFilesView: View {
-    @Environment(AppModel.self) private var model
-    @ViewState private var rows: [PlayerTrack] = []
-    @ViewState private var loadedFor = ""
-    @ViewState private var loading = false
-    @ViewState private var error: String?
-    @ViewState private var ticked: Set<String> = []
-    @ViewState private var query = ""
-    @ViewState private var sort = [KeyPathComparator(\PlayerTrack.shownArtist), KeyPathComparator(\PlayerTrack.year), KeyPathComparator(\PlayerTrack.shownAlbum), KeyPathComparator(\PlayerTrack.discNo), KeyPathComparator(\PlayerTrack.trackNo)]
-    @ViewState private var focus: PlayerTrack.ID?
-    @ViewState private var deleting: JSON?
-
-    private var shown: [PlayerTrack] {
-        let terms = query.lowercased().split(separator: " ").map(String.init)
-        let base = terms.isEmpty ? rows : rows.filter { t in
-            let s = [t.title, t.artist, t.albumArtist, t.album, String(t.year), t.genre, t.format, t.path].joined(separator: "\u{1}").lowercased()
-            return terms.allSatisfy { s.contains($0) }
-        }
-        return base.sorted(using: sort)
-    }
-
-    var body: some View {
-        Group {
-            if model.root.isEmpty {
-                NoStorageView()
-            } else if let error {
-                VStack(alignment: .leading) {
-                    ErrorText(message: error)
-                    Button("Try again") { Task { await load(refresh: true) } }
-                    Spacer()
-                }
-            } else if loading && rows.isEmpty {
-                ProgressView("Reading the player. A big library takes a minute the first time.").frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                content
-            }
-        }
-        .task(id: "\(model.root)|\(model.generation)") { await load(refresh: false) }
-        .sheet(item: $deleting) { pv in
-            DeleteSheet(preview: pv, root: model.root, paths: rows.filter { ticked.contains($0.path) }.map(\.path)) { done in
-                deleting = nil
-                if done {
-                    ticked = []
-                    model.library.drop()
-                    Task {
-                        await model.refreshStorages()
-                        await load(refresh: false)
-                        await model.refreshPendingPlaylists()
-                    }
-                }
-            }
-        }
-    }
-
-    private var content: some View {
-        let list = shown
-        let n = rows.filter { ticked.contains($0.path) }
-        let bytes = n.reduce(Int64(0)) { $0 + $1.size }
-        return VStack(alignment: .leading, spacing: 8) {
-            Note("Every audio file Songbindle finds on this storage, including music that was already there. Tick some to delete them or to copy them to the player’s Language Study folder; deleting lists them first and asks.")
-            HStack {
-                TextField("Search every column", text: $query).textFieldStyle(.roundedBorder).frame(maxWidth: 240)
-                Button("Select all") { list.forEach { ticked.insert($0.path) } }
-                Button("Deselect all") { list.forEach { ticked.remove($0.path) } }
-                Text("\(Fmt.count(n.count)) of \(Fmt.count(rows.count)) ticked, \(Fmt.size(bytes))" + (list.count == rows.count ? "" : ", \(Fmt.count(list.count)) shown"))
-                    .foregroundStyle(.secondary).monospacedDigit()
-                Spacer()
-                if loading { ProgressView().controlSize(.small) }
-                Button("Read again") { Task { await load(refresh: true) } }
-                Button("Language Study") {
-                    run(model) {
-                        let p = try await Core.shared.call("StudyPlan", JSON(model.root), JSON(n.map(\.path)))
-                        model.studyPlan = p
-                        model.screen = .changes
-                    }
-                }
-                .disabled(n.isEmpty)
-                .help("Copy the ticked songs to the player’s Language Study folder")
-                Button(n.isEmpty ? "Delete from player…" : "Delete \(Fmt.count(n.count)) from player…") {
-                    run(model) { deleting = try await Core.shared.call("DeletePreview", JSON(model.root), JSON(n.map(\.path))) }
-                }
-                .disabled(n.isEmpty)
-            }
-            HStack(spacing: 12) {
-                Table(list, selection: $focus, sortOrder: $sort) {
-                    TableColumn("") { (t: PlayerTrack) in
-                        Toggle("", isOn: Binding(get: { ticked.contains(t.path) }, set: { on in if on { ticked.insert(t.path) } else { ticked.remove(t.path) } }))
-                            .labelsHidden()
-                    }.width(24)
-                    TableColumn("Title", value: \.shownTitle) { t in
-                        HStack(spacing: 6) {
-                            Button {
-                                let items = list.map { Preview.Item(root: model.root, path: $0.path, title: $0.shownTitle, artist: $0.artist) }
-                                Preview.shared.play(items, at: list.firstIndex(of: t) ?? 0)
-                            } label: { Image(systemName: "play.fill").font(.caption) }
-                            .buttonStyle(.borderless).help("Play")
-                            Text(t.shownTitle)
-                        }
-                    }
-                    TableColumn("Artist", value: \.artist)
-                    TableColumn("Album", value: \.shownAlbum)
-                    TableColumn("Year", value: \.year) { t in Text(t.year > 0 ? String(t.year) : "").monospacedDigit() }.width(50)
-                    TableColumn("#", value: \.trackNo) { t in Text(t.trackNo > 0 ? String(t.trackNo) : "").monospacedDigit() }.width(32)
-                    TableColumn("Genre", value: \.genre).width(min: 60, ideal: 90)
-                    TableColumn("Format", value: \.format) { t in Text(t.format.uppercased()) }.width(56)
-                    TableColumn("Size", value: \.size) { t in Text(Fmt.size(t.size)).monospacedDigit() }.width(70)
-                    TableColumn("Songbindle", value: \.oursText) { t in
-                        Text(t.oursText).foregroundStyle(t.ours ? Color.brandDeep : Color.secondary)
-                    }.width(76)
-                }
-                if let id = focus {
-                    TrackInfoPanel(key: model.root + "|" + id) { try await Core.shared.call("PlayerTrackInfo", JSON(model.root), JSON(id)) } close: { focus = nil }
-                        .frame(width: 280)
-                }
-            }
-        }
-    }
-
-    private func load(refresh: Bool) async {
-        let root = model.root
-        guard !root.isEmpty else { return }
-        if !refresh, loadedFor == "\(root)|\(model.generation)" { return }
-        loading = true
-        defer { loading = false }
-        do {
-            let r: [PlayerTrack] = try await Core.shared.call([PlayerTrack].self, "PlayerLibrary", JSON(root), JSON(refresh))
-            guard root == model.root else { return }
-            rows = r
-            ticked = ticked.intersection(Set(r.map(\.path)))
-            loadedFor = "\(root)|\(model.generation)"
-            error = nil
-            let first = !model.scanned.contains(root) || refresh
-            model.scanned.insert(root)
-            if first { await model.refreshPendingPlaylists() }
-        } catch {
-            self.error = error.localizedDescription
-        }
-    }
 }
 
 /// "Delete from the player?" with exactly what goes, then what happened.

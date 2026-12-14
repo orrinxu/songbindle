@@ -198,7 +198,7 @@ struct BundlePanel: View {
                 .controlSize(.large).buttonStyle(.borderedProminent).tint(.brandDeep)
                 .disabled(!canSend || s.left < 0)
                 .keyboardShortcut(.return, modifiers: [.command])
-            Button("See every change first") { model.studyPlan = nil; model.screen = .changes }
+            Button("See every change first") { model.studyPlan = nil; model.showSend = false; model.screen = .changes }
                 .buttonStyle(.link)
         }
     }
@@ -223,7 +223,7 @@ struct BundlePanel: View {
                 let p = try await Core.shared.call("SyncPlan", JSON(root), ["art": .bool(o.art), "embed": .bool(o.embed), "remove": .bool(o.remove), "rescan": false])
                 if !p["fits"].bool || p["remove"].int > 0 {
                     model.studyPlan = nil
-                    model.screen = .changes
+                    model.showSend = false; model.screen = .changes
                     return
                 }
                 if p["new"].int + p["changed"].int > 0 {
@@ -235,7 +235,7 @@ struct BundlePanel: View {
                     if !st["error"].isNull || r["cancelled"].bool || r["noSpace"].bool || r["failed"].int > 0 {
                         await model.refreshStorages()
                         model.syncOutcome = st
-                        model.screen = .changes
+                        model.showSend = false; model.screen = .changes
                         return
                     }
                     cleaned = st["navidromeCleaned"].int
